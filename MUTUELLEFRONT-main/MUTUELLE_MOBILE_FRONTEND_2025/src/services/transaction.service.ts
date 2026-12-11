@@ -74,3 +74,15 @@ export const fetchTransactionById = async (id: string | number): Promise<Transac
   if (!found) throw new Error("Opération introuvable dans la base réelle");
   return found;
 };
+
+/** Récupère les versements de type épargne : GET /api/versements?raison=epargne */
+export const fetchEpargneTransactions = async (membreId?: string | number): Promise<any[]> => {
+  const params: Record<string, any> = { raison: "epargne" };
+  if (membreId !== undefined) {
+    params.membreId = String(membreId);
+  }
+  const response: any = await api.get(WEB_ENDPOINTS.versements, { params }).catch(() => null);
+  const body = response?.data ?? response;
+  const raw = body?.data ?? body?.versements ?? body ?? [];
+  return Array.isArray(raw) ? raw : [];
+};

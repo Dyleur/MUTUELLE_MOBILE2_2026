@@ -71,9 +71,18 @@ export const fetchMemberByUserId = async (_id?: string): Promise<Member> => {
 };
 
 /** Historique d'appel : conserve l'enveloppe { data } attendue par les écrans. */
-export const fetchMemberFullData = async (id: string | number): Promise<{ data: Member }> => ({
-  data: await fetchMemberById(id),
-});
+export const fetchMemberFullData = async (id: string | number): Promise<{ data: Member; epargneHistory: any[] }> => {
+  const [member, epRaw] = await Promise.all([
+    fetchMemberById(id),
+    api.get(WEB_ENDPOINTS.versements, { params: { raison: "epargne", membreId: String(id) } }).catch(() => null),
+  ]);
+  const epData = epRaw?.data ?? epRaw?.versements ?? epRaw ?? [];
+  const epHistory = Array.isArray(epData) ? epData : [];
+  return {
+    data: member,
+    epargneHistory: epHistory,
+  };
+};
 
 /** Le endpoint PUT exige l'entité `Membre` complète (@Valid) : on part toujours de l'état réel. */
 export const fetchRawMembre = async (id: string): Promise<any> => {

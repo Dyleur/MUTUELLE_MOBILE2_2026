@@ -79,6 +79,19 @@ export const fetchSavings = async (params?: Record<string, any>): Promise<Saving
     : all;
 };
 
+/** Récupération de l'historique des dépôts épargne : GET /api/versements?raison=epargne */
+export const fetchEpargneHistory = async (membreId?: string | number): Promise<any[]> => {
+  const params: Record<string, any> = { raison: "epargne" };
+  if (membreId !== undefined) {
+    params.membreId = String(membreId);
+  }
+  const response: any = await api.get(WEB_ENDPOINTS.versements, { params }).catch(() => null);
+  const body = response?.data ?? response;
+  const raw = body?.data ?? body?.versements ?? body ?? [];
+  const versements = Array.isArray(raw) ? raw : [];
+  return versements;
+};
+
 /** Versement d'épargne : POST /api/versements/epargne { membreId, montant }. */
 export const createSaving = async (payload: {
   membre: string | number;
