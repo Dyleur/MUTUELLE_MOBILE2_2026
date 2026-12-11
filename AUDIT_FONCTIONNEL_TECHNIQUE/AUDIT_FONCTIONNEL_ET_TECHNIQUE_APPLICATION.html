@@ -1,0 +1,1078 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Audit fonctionnel et technique — Application Mutuelle</title>
+<style>
+@page { size: A4; margin: 18mm 16mm; }
+body { font-family: "Liberation Sans", Arial, sans-serif; font-size: 10pt; line-height: 1.45; color: #1a1a1a; }
+h1 { font-size: 20pt; color: #0b3d61; margin: 16pt 0 10pt; page-break-before: always; }
+h1:first-of-type { page-break-before: avoid; }
+h2 { font-size: 14pt; color: #0b3d61; border-bottom: 1px solid #c9d6df; padding-bottom: 3pt; margin-top: 16pt; }
+h3 { font-size: 11.5pt; color: #145a86; margin-top: 12pt; }
+h4 { font-size: 10.5pt; color: #333; margin-top: 10pt; }
+p { margin: 5pt 0; text-align: justify; }
+ul, ol { margin: 4pt 0 6pt 18pt; }
+li { margin: 2pt 0; }
+table { border-collapse: collapse; width: 100%; margin: 8pt 0; font-size: 8.5pt; }
+th, td { border: 1px solid #a9b8c4; padding: 4pt 5pt; vertical-align: top; }
+th { background: #e8f0f6; color: #0b3d61; text-align: left; }
+code { font-family: "Liberation Mono", monospace; font-size: 8.5pt; background: #f2f4f6; padding: 0 2pt; }
+pre { background: #f5f7f9; border: 1px solid #ccd6de; padding: 6pt; white-space: pre-wrap; font-family: "Liberation Mono", monospace; font-size: 8pt; page-break-inside: avoid; }
+blockquote { border-left: 3px solid #0b3d61; margin: 6pt 0; padding: 3pt 8pt; color: #444; background: #f6f9fb; }
+hr { border: none; border-top: 1px solid #c9d6df; margin: 10pt 0; }
+.mermaid { color: #0b3d61; }
+</style></head><body><h1 id="audit-fonctionnel-et-technique-application-mutuelle-mobile">Audit fonctionnel et technique — Application Mutuelle Mobile</h1>
+<h2 id="livrable-pour-la-préparation-du-cahier-des-charges-de-la-prochaine-version">Livrable pour la préparation du cahier des charges de la prochaine version</h2>
+<table><thead><tr><th>Champ</th><th>Valeur</th></tr></thead><tbody>
+<tr><td>Objet</td><td>Audit fonctionnel et technique de l’application présente dans <code>/home/x/Bureau/MUTUELLE_MOBILE</code></td></tr>
+<tr><td>Date de l’audit</td><td>26 novembre 2026</td></tr>
+<tr><td>Version du livrable</td><td>1.0 — audit lecture seule</td></tr>
+<tr><td>Dossier de livraison</td><td><code>AUDIT_FONCTIONNEL_TECHNIQUE/</code></td></tr>
+<tr><td>Fichier principal</td><td><code>AUDIT_FONCTIONNEL_ET_TECHNIQUE_APPLICATION.md</code></td></tr>
+<tr><td>Document de référence déclaratif</td><td><code>output_15.pdf</code> (Rapport Final, année académique 2025/2026)</td></tr>
+<tr><td>Backend source de vérité</td><td><code>mutuelle_web/Backend_Mutuelle</code></td></tr>
+<tr><td>Frontend source de vérité</td><td><code>MUTUELLEFRONT-main/MUTUELLE_MOBILE_FRONTEND_2025</code></td></tr>
+<tr><td>Base de données réelle</td><td><code>mutuelle_db_reelle</code> (interrogée uniquement en lecture)</td></tr>
+<tr><td>Régime d’intervention</td><td><strong>Aucune modification</strong> du code, de la configuration, de la base, des comptes ou des fichiers existants ; aucune migration lancée ; aucun service arrêté</td></tr>
+<tr><td>Confidentialité</td><td>Aucun mot de passe, jeton, secret, email personnel, téléphone ni identifiant nominatif n’est reproduit dans ce document</td></tr>
+</tbody></table>
+<hr/>
+<h2 id="table-des-matières">Table des matières</h2>
+<ol>
+<li><a href="#1-introduction">Introduction</a></li>
+<li><a href="#2-synthèse-exécutive">Synthèse exécutive</a></li>
+<li><a href="#3-analyse-préalable-du-projet">Analyse préalable du projet</a></li>
+<li><a href="#4-audit-fonctionnel-détaillé-par-module">Audit fonctionnel détaillé par module</a></li>
+<li><a href="#5-analyse-approfondie-des-workflows">Analyse approfondie des workflows</a></li>
+<li><a href="#6-audit-de-la-base-de-données-et-des-échanges-avec-le-backend">Audit de la base de données et des échanges avec le backend</a></li>
+<li><a href="#7-bilan-des-manquements-par-rapport-au-rapport-de-référence">Bilan des manquements par rapport au rapport de référence</a></li>
+<li><a href="#8-analyse-des-comptes-fictifs-et-des-données-de-démonstration">Analyse des comptes fictifs et des données de démonstration</a></li>
+<li><a href="#9-perspectives-damélioration">Perspectives d’amélioration</a></li>
+<li><a href="#10-analyse-comparative-finale-déclaré-implémenté-fonctionnel">Analyse comparative finale : déclaré, implémenté, fonctionnel</a></li>
+<li><a href="#11-conclusion-générale">Conclusion générale</a></li>
+<li><a href="#12-annexes">Annexes</a></li>
+</ol>
+<hr/>
+<h2 id="1-introduction">1. Introduction</h2>
+<h3 id="1-1-objectif">1.1 Objectif</h3>
+<p>Le présent audit a pour objet de dresser une photographie <strong>rigoureuse, objective et exploitable</strong> de l’application Mutuelle Mobile telle qu’elle existe réellement dans le dossier audité. Il doit servir de fondation à la rédaction du cahier des charges d’une prochaine version. Il ne s’agit donc ni d’une recette, ni d’une simple synthèse documentaire, ni d’une validation automatique des affirmations d’un rapport : chaque fonctionnalité est examinée selon quatre dimensions distinctes.</p>
+<h3 id="1-2-périmètre">1.2 Périmètre</h3>
+<p>Le périmètre comprend :</p>
+<ul>
+<li>la structure complète du dossier racine ;</li>
+<li>le frontend Expo/React Native réellement utilisé ;</li>
+<li>le backend Spring Boot réellement connecté à la base de données réelle ;</li>
+<li>l’ancien backend, les sauvegardes et les documents existants, uniquement comme éléments de contexte ;</li>
+<li>le rapport de référence <code>output_15.pdf</code> ;</li>
+<li>la base de données réelle <code>mutuelle_db_reelle</code>, <strong>en lecture seule</strong> ;</li>
+<li>les endpoints réellement exposés par le backend sur <code>http://127.0.0.1:8080</code> ;</li>
+<li>le rendu observable dans le navigateur de développement Expo Web via Chrome DevTools Protocol, sans écriture ;</li>
+<li>la vérification statique TypeScript (<code>npx tsc --noEmit --pretty false</code>).</li>
+</ul>
+<p>Sont exclus : toute modification de source, toute écriture en base, toute migration, toute suppression de compte ou de fichier, toute correction automatique, tout commit/push et tout arrêt de service.</p>
+<h3 id="1-3-règles-de-preuve-et-vocabulaire">1.3 Règles de preuve et vocabulaire</h3>
+<table><thead><tr><th>Statut</th><th>Définition adoptée dans cet audit</th></tr></thead><tbody>
+<tr><td><strong>Déclaré</strong></td><td>L’élément figure dans <code>output_15.pdf</code> ou dans un document du dossier. Cela ne prouve pas son existence dans le code.</td></tr>
+<tr><td><strong>Implémenté</strong></td><td>Du code source réel met en œuvre tout ou partie de l’élément, vérifiable par un fichier et une ligne précis.</td></tr>
+<tr><td><strong>Fonctionnel</strong></td><td>L’élément a été observé en fonctionnement réel : appel HTTP réussi, rendu d’écran cohérent ou comportement vérifié sans écriture.</td></tr>
+<tr><td><strong>Manquant</strong></td><td>Aucun code, aucune table, aucun endpoint ni aucun service réel ne correspond à l’élément déclaré.</td></tr>
+<tr><td><strong>Non vérifié</strong></td><td>L’élément nécessite une authentification, une manipulation manuelle, un secret, un environnement de production ou une ressource indisponible ; il n’est pas compté comme fonctionnel.</td></tr>
+<tr><td><strong>Neutralisé</strong></td><td>Le code existe mais est volontairement rendu indisponible en mode backend réel (<code>USE_REAL_WEB_BACKEND = true</code>).</td></tr>
+<tr><td><strong>Partiellement</strong></td><td>Une partie de la chaîne existe (par exemple création côté backend) mais la chaîne complète n’est pas opérationnelle (validation, affichage, persistance ou sécurité manquante).</td></tr>
+</tbody></table>
+<p> Une affirmation documentaire n’est jamais utilisée comme preuve d’implémentation. Un audit antérieur n’est jamais utilisé comme preuve de fonctionnement actuel sans revérification.</p>
+<h3 id="1-4-avertissement-de-confidentialité">1.4 Avertissement de confidentialité</h3>
+<p>La base auditée contient des données personnelles réelles et des hachages de mots de passe. Aucune valeur individuelle n’est reproduite. Les exemples sont anonymisés sous la forme « membre A », « membre B », etc. Les hachages, jetons, emails, numéros de téléphone, identifiants UUID individuels et valeurs de secrets ne sont pas reportés. Lorsqu’un secret est mentionné, seule son existence ou son emplacement est indiqué, jamais sa valeur.</p>
+<h3 id="1-5-sources-utilisées">1.5 Sources utilisées</h3>
+<table><thead><tr><th>Catégorie</th><th>Source</th><th>Usage</th></tr></thead><tbody>
+<tr><td>Référence déclarative principale</td><td><code>output_15.pdf</code> ; texte extrait dans <code>/tmp/opencode/output_15.txt</code> (2 854 lignes)</td><td>Inventaire des besoins BF-01→BF-24, règles 4.3.1→4.3.5, scénarios T01→T12, contradictions internes</td></tr>
+<tr><td>Documents secondaires</td><td><code>AUDIT_WORKFLOWS_RAPPORT_AMIS.md</code>, <code>COMPTE_RENDU_TESTS_MUTUELLE.md</code>, <code>GUIDE_TEST_APPLICATION.md</code></td><td>Historique des constats ; non utilisés comme preuve unique</td></tr>
+<tr><td>Frontend</td><td><code>MUTUELLEFRONT-main/MUTUELLE_MOBILE_FRONTEND_2025/</code></td><td>Code source réellement utilisé</td></tr>
+<tr><td>Backend</td><td><code>mutuelle_web/Backend_Mutuelle/</code></td><td>Code source réellement utilisé</td></tr>
+<tr><td>Base</td><td><code>mutuelle_db_reelle</code>, <code>information_schema</code>, <code>SHOW CREATE TABLE</code>, <code>COUNT(*)</code> et agrégats</td><td>État réel des données, sans lecture de lignes personnelles</td></tr>
+<tr><td>Runtime</td><td><code>curl</code> sur <code>:8080</code>, <code>/v3/api-docs</code>, CDP sur <code>:9222</code>, Expo Web sur <code>:19006</code></td><td>Vérification fonctionnelle en lecture seule</td></tr>
+<tr><td>Compilation</td><td><code>npx tsc --noEmit --pretty false</code> dans le frontend</td><td>Contrôle statique sans erreur</td></tr>
+</tbody></table>
+<hr/>
+<h2 id="2-synthèse-exécutive">2. Synthèse exécutive</h2>
+<h3 id="2-1-verdict-global">2.1 Verdict global</h3>
+<p>L’application livrée n’est pas la solution décrite par <code>output_15.pdf</code>. Elle repose sur un socle réel cohérent — Spring Boot, MySQL, Flyway, entités membres/prêts/exercices/paramètres — et sur un frontend qui consomme effectivement ce socle. Mais plusieurs piliers déclarés dans le rapport sont absents ou neutralisés : sessions, agapè, module de renflouement (seul un calcul simplifié est appliqué à l’ouverture d’exercice), bilans, export PDF, JWT/RBAC, PIN opérationnel, proxy Gemini et historique transactionnel complet.</p>
+<p>Le produit actuel doit donc être considéré comme <strong>une version intermédiaire fonctionnelle sur un sous-ensemble de besoins</strong>, et non comme la version validée décrite dans le rapport. Le futur cahier des charges doit arbitrer explicitement : soit compléter ces modules, soit les retirer formellement du périmètre.</p>
+<h3 id="2-2-faits-marquants-vérifiés">2.2 Faits marquants vérifiés</h3>
+<table><thead><tr><th>Domaine</th><th>Constat vérifié</th><th>Preuve</th></tr></thead><tbody>
+<tr><td>Source de vérité</td><td>Le frontend force <code>USE_REAL_WEB_BACKEND = true</code>, <code>IS_MOCK_MODE = false</code> et utilise <code>WEB_ENDPOINTS</code></td><td><code>MUTUELLEFRONT-main/.../src/constants/api.ts:7-12</code>, <code>:100-128</code></td></tr>
+<tr><td>Backend réel</td><td>Spring Boot <code>4.1.0</code>, Java <code>21</code>, MySQL, Flyway V1→V20, <code>ddl-auto=validate</code></td><td><code>mutuelle_web/Backend_Mutuelle/pom.xml:7-30</code>, <code>src/main/resources/application.properties:7-30</code></td></tr>
+<tr><td>Sécurité</td><td><code>anyRequest().permitAll()</code>, CSRF désactivé, CORS toutes origines ; aucun header <code>Authorization</code> envoyé</td><td><code>SecurityConfig.java:14-23</code>, <code>WebConfig.java:16-36</code>, <code>src/api/axiosInstance.ts:34-46</code></td></tr>
+<tr><td>Données réelles</td><td>60 membres, 4 postes, 37 prêts, 1 exercice en cours, 0 versement, 0 sortie, 0 remboursement</td><td><code>GET /api/membres</code>, <code>/api/postes</code>, <code>/api/prets</code>, <code>/api/versements</code>, <code>/api/sorties</code>, <code>/api/remboursements</code></td></tr>
+<tr><td>Agrégats</td><td>Caisse épargnes 19 186 064 FCFA ; dette totale 44 520 000 FCFA</td><td><code>GET /api/parametres</code>, <code>GET /api/membres</code>, agrégats <code>curl</code> du 26/11/2026</td></tr>
+<tr><td>Rendu admin</td><td>Après rechargement, le tableau de bord affiche 60 membres et la caisse épargnes correcte</td><td>Observation CDP sur <code>:19006</code> après <code>Page.reload</code></td></tr>
+<tr><td>Prêts</td><td>Le montant négatif antérieur n’apparaît plus sur une fiche de prêt après correction de <code>LoansScreen</code> ; <code>RepaymentsScreen</code> conserve toutefois des calculs discutables</td><td><code>src/screens/admin/LoansScreen.tsx:192-206</code> ; <code>src/screens/admin/RepaymentsScreen.tsx:338,391-392,980-981</code> ; observation CDP</td></tr>
+<tr><td>Absences confirmées</td><td><code>/api/sessions</code>, <code>/api/renfoulements</code>, <code>/api/bilan/<em></code>, <code>/api/accounts/</em></code> répondent 404 ; <code>/api/remboursements</code> en GET répond 405</td><td><code>curl</code> sur <code>:8080</code></td></tr>
+<tr><td>TypeScript</td><td>0 erreur de compilation</td><td><code>/tmp/opencode/tsc-audit-final-readonly.log</code></td></tr>
+<tr><td>Qualité du rapport</td><td><code>output_15.pdf</code> annonce 42 scénarios et couverture 100 %, mais son propre tableau n’en contient que 12, dont 1 en échec ; le backend ne déclare que 16 <code>@Test</code>, non exécutés pendant l’audit</td><td><code>/tmp/opencode/output_15.txt:2260-2317</code>, <code>:2712-2713</code> ; <code>src/test/java/com/mutuelle/api/ApiApplicationTests.java</code></td></tr>
+</tbody></table>
+<h3 id="2-3-forces-du-socle-actuel">2.3 Forces du socle actuel</h3>
+<ol>
+<li>Le backend est réellement démarré et connecté à une base structurée par 20 migrations Flyway applicables et cohérentes avec le schéma.</li>
+<li>Les montants monétaires principaux sont stockés en <code>DECIMAL(15,2)</code> et calculés côté backend avec <code>BigDecimal</code>.</li>
+<li>Les endpoints réels sont documentés par OpenAPI (<code>/v3/api-docs</code>) et couvrent les opérations de base sur membres, versements, sorties, prêts, remboursements, exercices et paramètres.</li>
+<li>Le frontend ne contient plus de mode mock actif et consomme les endpoints réels du backend web.</li>
+<li>Une correction récente a supprimé l’affichage d’un montant de prêt négatif dans <code>LoansScreen</code>, causé par la soustraction de la dette agrégée du membre du montant d’un prêt individuel ; le même calcul problématique subsiste dans <code>RepaymentsScreen</code>.</li>
+</ol>
+<h3 id="2-4-manquements-structurants">2.4 Manquements structurants</h3>
+<ol>
+<li><strong>Sécurité absente en pratique</strong> : authentification sans token, sans session serveur, sans autorisation par rôle ; <code>permitAll</code> expose toutes les opérations, y compris les écritures.</li>
+<li><strong>Écart majeur avec le rapport</strong> : sessions, agapè, module de renflouement (hors calcul simplifié d’ouverture), bilans, export PDF, PIN et proxy Gemini ne sont pas opérationnels.</li>
+<li><strong>Traçabilité faible</strong> : la base contient 60 membres, 37 prêts et des montants injectés, mais aucune ligne dans <code>versements</code>, <code>sorties</code> ou <code>remboursements</code>. Les états actuels ne sont pas reconstructibles par l’historique des opérations.</li>
+<li><strong>Couche frontend partiellement reconstruite</strong> : le contexte applicatif fabrique localement des valeurs neutres pour les concepts absents (<code>currentSession: null</code>, <code>borrowingCeilingIntervals: []</code>, <code>totalRenfoulement: 0</code>).</li>
+<li><strong>Incohérences de workflow</strong> : l’assistance est bloquée par l’absence de session ; la création d’un remboursement est annoncée comme réussie avant validation du trésorier ; la modification de l’email et du PIN lève une erreur « indisponible ».</li>
+<li><strong>Fiabilité documentaire faible</strong> : le rapport de référence contient des contradictions internes et des affirmations de tests non étayées par des preuves dans le dossier.</li>
+</ol>
+<hr/>
+<h2 id="3-analyse-préalable-du-projet">3. Analyse préalable du projet</h2>
+<h3 id="3-1-structure-complète-du-dossier">3.1 Structure complète du dossier</h3>
+<table><thead><tr><th>Élément</th><th>Nature</th><th>Rôle réel / statut</th></tr></thead><tbody>
+<tr><td><code>MUTUELLEFRONT-main/MUTUELLE_MOBILE_FRONTEND_2025/</code></td><td>Application Expo/React Native/TypeScript</td><td>Frontend source de vérité, mode backend réel actif</td></tr>
+<tr><td><code>mutuelle_web/Backend_Mutuelle/</code></td><td>Projet Spring Boot/Maven</td><td>Backend source de vérité, connecté à la base réelle</td></tr>
+<tr><td><code>MUTUELLE_MOBILE_BACKEND_2025-main/</code></td><td>Ancien projet Spring Boot</td><td>Abandonné ; contient une configuration et un jeu de données distincts, non visés par le frontend actuel</td></tr>
+<tr><td><code>_BACKUP_AVANT_MIGRATION_20261125_215647/</code></td><td>Sauvegarde datée du 25/11/2026</td><td>Copie historique ; ne décrit pas l’état courant</td></tr>
+<tr><td><code>output_15.pdf</code></td><td>Rapport final 2025/2026</td><td>Référence déclarative principale</td></tr>
+<tr><td><code>AUDIT_WORKFLOWS_RAPPORT_AMIS.md</code></td><td>Audit antérieur</td><td>Document secondaire, daté du 26/11/2026 08:41</td></tr>
+<tr><td><code>COMPTE_RENDU_TESTS_MUTUELLE.md</code></td><td>Compte rendu de migration/tests</td><td>Document secondaire, daté du 26/11/2026 08:41</td></tr>
+<tr><td><code>GUIDE_TEST_APPLICATION.md</code></td><td>Guide de test</td><td>Document secondaire plus ancien, 26/11/2026 01:34</td></tr>
+<tr><td><code>AUDIT_FONCTIONNEL_TECHNIQUE/</code></td><td>Dossier créé pour ce livrable</td><td>Contient le présent audit et ses dérivés ; aucun document existant n’a été écrasé</td></tr>
+</tbody></table>
+<h3 id="3-2-technologies-utilisées">3.2 Technologies utilisées</h3>
+<h4 id="frontend">Frontend</h4>
+<table><thead><tr><th>Technologie</th><th>Version / dépendance</th><th>Preuve</th></tr></thead><tbody>
+<tr><td>Expo</td><td><code>^54.0.27</code></td><td><code>MUTUELLEFRONT-main/.../package.json:27</code></td></tr>
+<tr><td>React</td><td><code>19.1.0</code></td><td><code>package.json:39</code></td></tr>
+<tr><td>React Native</td><td><code>0.81.5</code></td><td><code>package.json:42</code></td></tr>
+<tr><td>TypeScript</td><td><code>~5.9.2</code></td><td><code>package.json:60</code></td></tr>
+<tr><td>React Query</td><td><code>^5.90.12</code></td><td><code>package.json:17</code></td></tr>
+<tr><td>Axios</td><td><code>^1.13.2</code></td><td><code>package.json:23</code></td></tr>
+<tr><td>AsyncStorage</td><td><code>2.2.0</code></td><td><code>package.json:24</code></td></tr>
+<tr><td>expo-secure-store</td><td><code>~15.0.8</code></td><td><code>package.json:25</code></td></tr>
+<tr><td>Zustand</td><td><code>^5.0.10</code></td><td><code>package.json:54</code></td></tr>
+<tr><td>React Navigation</td><td>bottom-tabs <code>^7.8.11</code>, native <code>^7.1.24</code>, native-stack <code>^7.8.5</code>, stack <code>^7.6.11</code></td><td><code>package.json:18-21</code></td></tr>
+<tr><td>Google Generative AI</td><td><code>@google/generative-ai ^0.24.1</code>, <code>@google/genai ^1.38.0</code></td><td><code>package.json:12</code>, <code>:31</code></td></tr>
+<tr><td>Scripts</td><td><code>start</code>, <code>android</code>, <code>ios</code>, <code>web</code>, <code>sync</code> ; aucun script <code>test</code> ni <code>lint</code></td><td><code>package.json:5-11</code></td></tr>
+</tbody></table>
+<p>Deux anomalies de déclaration sont relevées : la dépendance <code>all: ^0.0.0</code> est déclarée sans usage métier identifié, et <code>@expo/vector-icons</code> est importé massivement alors qu’il n’apparaît pas explicitement dans <code>package.json</code> (<code>package.json:12-55</code> ; ex. <code>src/components/StatusChangeModal.tsx:6</code>).</p>
+<h4 id="backend">Backend</h4>
+<table><thead><tr><th>Technologie</th><th>Valeur</th><th>Preuve</th></tr></thead><tbody>
+<tr><td>Spring Boot</td><td><code>4.1.0</code></td><td><code>mutuelle_web/Backend_Mutuelle/pom.xml:7-8</code></td></tr>
+<tr><td>Java</td><td><code>21</code></td><td><code>pom.xml:30</code></td></tr>
+<tr><td>JPA/Hibernate</td><td><code>spring-boot-starter-data-jpa</code></td><td><code>pom.xml:39</code></td></tr>
+<tr><td>Security</td><td><code>spring-boot-starter-security</code></td><td><code>pom.xml:43</code></td></tr>
+<tr><td>Validation</td><td><code>spring-boot-starter-validation</code></td><td><code>pom.xml:47</code></td></tr>
+<tr><td>Web MVC</td><td><code>spring-boot-starter-webmvc</code></td><td><code>pom.xml:51</code></td></tr>
+<tr><td>Flyway</td><td><code>spring-boot-starter-flyway</code>, <code>clean-disabled=true</code></td><td><code>pom.xml:67</code>, <code>application.properties:26</code></td></tr>
+<tr><td>Base</td><td>MySQL via <code>com.mysql.cj.jdbc.Driver</code></td><td><code>application.properties:7-11</code></td></tr>
+<tr><td>API docs</td><td>Springdoc/OpenAPI exposé sur <code>/v3/api-docs</code></td><td>Observation HTTP <code>:8080/v3/api-docs</code></td></tr>
+</tbody></table>
+<h3 id="3-3-architecture-générale">3.3 Architecture générale</h3>
+<pre class="mermaid">flowchart LR
+    U[Utilisateur mobile / web] --&gt; FE[Expo React Native\nAppContext + React Query + Axios]
+    FE --&gt;|HTTP JSON sans Authorization| BE[Spring Boot 4.1\nBackend_Mutuelle :8080]
+    BE --&gt; SV[Services métier\nMembre / Versement / Sortie / Pret / Remboursement / Exercice]
+    SV --&gt; RP[Repositories JPA]
+    RP --&gt; DB[(MySQL mutuelle_db_reelle\nFlyway V1 -&gt; V20)]
+    BE --&gt; DOC[/v3/api-docs/]
+    FE --&gt; CDP[Expo Web :19006\nobservé via CDP :9222]
+    OLD[MUTUELLE_MOBILE_BACKEND_2025-main] -. non utilisé .-&gt; FE</pre>
+<p>Lecture de l’architecture :</p>
+<ol>
+<li>Le frontend n’appelle pas l’ancien backend.</li>
+<li>Le frontend construit côté client un contexte applicatif à partir de quelques endpoints réels.</li>
+<li>Les concepts absents du schéma sont remplacés par des valeurs neutres.</li>
+<li>Le backend expose 61 opérations documentées, mais sans contrôle d’accès effectif.</li>
+<li>La base est la source des états courants, mais pas de l’historique complet des opérations.</li>
+</ol>
+<h3 id="3-4-modules-et-fonctionnalités">3.4 Modules et fonctionnalités</h3>
+<table><thead><tr><th>Module</th><th>Objectif déclaré</th><th>État réel résumé</th></tr></thead><tbody>
+<tr><td>Authentification</td><td>Connexion sécurisée des quatre acteurs</td><td>Connexion réelle mais sans token ni RBAC serveur</td></tr>
+<tr><td>Membres / inscriptions</td><td>CRUD membre, inscription soldée</td><td>Création, lecture et modification réelles ; suppression absente ; inscription sous forme de versement en attente</td></tr>
+<tr><td>Solidarité</td><td>Contribution en tranches indépendante des sessions</td><td>Endpoint de versement réel ; suivi par membre ; dette agrégée conservée</td></tr>
+<tr><td>Épargne</td><td>Dépôts/retraits libres, trésor</td><td>Dépôt réel, retrait sous forme de <code>sortie</code> en attente de validation ; caisses agrégées</td></tr>
+<tr><td>Prêts</td><td>Emprunt éligible, 97 % versés, 3 % redistribués</td><td>Prêts réels ; éligibilité backend ; intérêts déduits à l’octroi ; redistribution par session absente</td></tr>
+<tr><td>Remboursements</td><td>Remboursement partiel/total, pénalité</td><td>Création backend puis validation trésorier ; UI annonce le succès trop tôt ; pénalité disponible</td></tr>
+<tr><td>Assistances</td><td>Aides conditionnées à l’éligibilité</td><td>Backend partiel ; création frontend bloquée par <code>currentSession: null</code></td></tr>
+<tr><td>Exercices</td><td>Ouverture/clôture annuelle</td><td>Endpoints réels ; unicité de l’exercice en cours ; clôture bloquée si prêts en cours</td></tr>
+<tr><td>Sessions / agapè</td><td>Périodes mensuelles, agapè 45 000</td><td>Absentes de la base et du backend ; service frontend neutralisé</td></tr>
+<tr><td>Renflouement</td><td>Calcul en fin d’exercice</td><td>Absent ; écran affiche « Non disponible avec cette base réelle »</td></tr>
+<tr><td>Bilans / export</td><td>Bilan global, exercice, session, PDF</td><td>Absent ; <code>pdfGenerator</code> affiche « Export indisponible »</td></tr>
+<tr><td>Paramètres</td><td>Configuration monétaire globale</td><td>Partiel ; champs agapè et seuil de pénalité ignorés</td></tr>
+<tr><td>Chatbot</td><td>Assistant contextuel via proxy backend</td><td>Client Gemini direct ; clé exposée côté configuration ; proxy absent</td></tr>
+<tr><td>PIN / push</td><td>Sécurité mobile et notifications</td><td>Neutralisés en mode backend réel</td></tr>
+</tbody></table>
+<h3 id="3-5-acteurs-et-rôles">3.5 Acteurs et rôles</h3>
+<table><thead><tr><th>Acteur</th><th>Déclaré dans <code>output_15.pdf</code></th><th>Réellement implémenté</th><th>Fonctionnel en pratique</th></tr></thead><tbody>
+<tr><td>Secrétaire Général</td><td>Seul rôle en écriture, CRUD complet (<code>/tmp/opencode/output_15.txt:431-432</code>, <code>:739-744</code>)</td><td>Intitulé présent dans <code>postes</code> ; aucun contrôle backend spécifique</td><td>Non vérifié comme role effectif ; l’UI ne distingue pas ce rôle</td></tr>
+<tr><td>Président</td><td>Lecture seule du tableau de bord (<code>:433</code>, <code>:745-748</code>)</td><td><code>isReadOnly = adminRole === 'PRESIDENT'</code> dans plusieurs écrans (<code>src/screens/admin/AdminDashboardScreen.tsx:381</code>, <code>LoansScreen.tsx:112</code>)</td><td>Partiellement : contrôle côté client uniquement</td></tr>
+<tr><td>Trésorier</td><td>Lecture seule (<code>:434</code>, <code>:745-748</code>)</td><td>Intitulé présent ; <code>InscriptionsScreen</code> ajoute <code>TRESORIER</code> en lecture seule (<code>InscriptionsScreen.tsx:1215</code>)</td><td>Partiellement ; pas d’autorisation serveur</td></tr>
+<tr><td>Commissaire aux comptes</td><td>Présent dans les documents secondaires, pas dans la liste BF principale</td><td>Intitulé présent dans <code>postes</code></td><td>Aucun comportement différencié identifié</td></tr>
+<tr><td>Membre</td><td>Tableau de bord personnel, profil, chatbot (<code>:435-436</code>, <code>:749-752</code>)</td><td><code>role: "MEMBRE"</code> forcé par l’adaptateur (<code>src/adapters/webBackendAuth.ts:39</code>)</td><td>Partiellement : écrans accessibles, mais certaines fonctions neutralisées</td></tr>
+<tr><td>Administrateur</td><td>Terme générique de l’ancienne version</td><td><code>is_administrateur</code> pilote le navigateur (<code>src/navigation/AppNavigator.tsx:60-63</code>)</td><td>Connexion administrative fonctionnelle, sans contrôle serveur</td></tr>
+</tbody></table>
+<p><strong>Constat important</strong> : les rôles sont des chaînes issues de la table <code>postes</code> et servent à des contrôles d’interface. Aucun filtre Spring Security, aucune annotation <code>@PreAuthorize</code>, aucun token et aucune session serveur n’a été identifié dans le backend réel. La séparation des droits déclarée dans le rapport n’est donc pas appliquée techniquement.</p>
+<h3 id="3-6-authentification-et-gestion-des-droits">3.6 Authentification et gestion des droits</h3>
+<table><thead><tr><th>Mécanisme</th><th>Déclaré</th><th>Implémenté</th><th>Fonctionnel / observation</th></tr></thead><tbody>
+<tr><td>Login membre</td><td>Identifiants + PIN (BF-19)</td><td><code>POST /api/auth/login-membre</code> avec <code>{login,password}</code> (<code>src/services/auth.service.ts:36-49</code>)</td><td>Observé par le code et les endpoints ; PIN non exigé en mode réel</td></tr>
+<tr><td>Login administration</td><td>BF-17</td><td><code>POST /api/auth/login-administration</code> (<code>AuthController.java:28-58</code>)</td><td>Endpoint exposé ; aucun token retourné</td></tr>
+<tr><td>JWT / refresh</td><td>JWT + intercepteurs + refresh (<code>/tmp/opencode/output_15.txt:1759-1762</code>, <code>:1789-1790</code>, <code>:1970</code>)</td><td><code>tokens: {access:"", refresh:""}</code> ; <code>refreshToken()</code> lève une erreur (<code>auth.service.ts:18-26</code>, <code>:70-77</code>)</td><td>Absent en pratique</td></tr>
+<tr><td>Stockage utilisateur</td><td>Non précisé</td><td><code>mutuelle_current_user</code> dans <code>localStorage</code>/AsyncStorage (<code>src/constants/config.ts:108-115</code>)</td><td>Persistance locale observable dans le navigateur</td></tr>
+<tr><td>En-tête <code>Authorization</code></td><td>Déclaré</td><td>Aucun header envoyé (<code>src/api/axiosInstance.ts:34-46</code>)</td><td>Cohérent avec <code>permitAll</code></td></tr>
+<tr><td>PIN 4 chiffres bcrypt</td><td>BF-10/19/23, <code>:1434-1436</code></td><td>Gardes désactivées (<code>src/navigation/AppNavigator.tsx:19-27</code>) ; <code>PinContext</code> court-circuite en mode réel (<code>src/context/PinContext.tsx:63</code>)</td><td>Neutralisé ; hook résiduel stockerait le PIN en clair (<code>src/hooks/usePinCache.ts:26-35</code>)</td></tr>
+<tr><td>RBAC serveur</td><td>Déclaré</td><td>Aucun filtre personnalisé identifié</td><td>Non fonctionnel</td></tr>
+</tbody></table>
+<h3 id="3-7-principales-entités-et-relations">3.7 Principales entités et relations</h3>
+<pre class="mermaid">erDiagram
+    MEMBRES ||--o{ POSTES : "occupe"
+    MEMBRES ||--o{ VERSEMENTS : "effectue"
+    MEMBRES ||--o{ SORTIES : "demande"
+    MEMBRES ||--o{ PRETS : "emprunte"
+    EXERCICES ||--o{ VERSEMENTS : "contient"
+    EXERCICES ||--o{ SORTIES : "contient"
+    EXERCICES ||--o{ PRETS : "contient"
+    EXERCICES ||--o{ REMBOURSEMENTS : "contient"
+    PRETS ||--o{ REMBOURSEMENTS : "rembourse"
+    PARAMETRES_GENERAUX ||--o{ MEMBRES : "paramètre"
+    PARAMETRES_AIDES ||--o{ SORTIES : "type d'aide"</pre>
+<table><thead><tr><th>Entité</th><th>Rôle</th><th>Champs notables</th><th>Contrainte / relation</th></tr></thead><tbody>
+<tr><td><code>membres</code></td><td>Personne physique et état financier agrégé</td><td><code>couriel</code>, <code>telephone</code>, <code>mot_de_passe</code>, <code>inscription_payee</code>, <code>solidarite_payee</code>, <code>dette_solidarite</code>, <code>dette_inscription</code>, <code>epargne</code>, <code>interet</code>, <code>dette</code>, <code>etat</code>, <code>compte_verifie</code></td><td>Email unique ; CHECK sur dettes/épargne/état ; 18 colonnes</td></tr>
+<tr><td><code>postes</code></td><td>Fonction administrative occupée par un membre</td><td><code>intitule</code>, <code>login</code>, <code>mot_de_passe</code>, <code>membre_id</code></td><td>4 intitulés autorisés ; FK <code>RESTRICT</code> vers <code>membres</code></td></tr>
+<tr><td><code>exercices</code></td><td>Cycle annuel</td><td><code>date_ouverture</code>, <code>date_fermeture</code>, <code>statut</code>, colonne générée <code>exercice_en_cours</code></td><td>Un seul exercice <code>en cours</code> possible</td></tr>
+<tr><td><code>versements</code></td><td>Opérations d’entrée d’argent</td><td><code>montant</code>, <code>raison</code>, <code>statut</code>, <code>membre_id</code>, <code>exercice_id</code></td><td><code>statut</code> NOT NULL sans défaut ; raisons contrôlées</td></tr>
+<tr><td><code>sorties</code></td><td>Retraits, prêts et aides</td><td><code>montant</code>, <code>raison</code>, <code>statut</code>, <code>membre_id</code>, <code>exercice_id</code></td><td>7 statuts de workflow SG/trésorier</td></tr>
+<tr><td><code>prets</code></td><td>Emprunts</td><td><code>montant</code>, <code>montant_a_rembourser</code>, <code>date_echeance</code>, <code>statut</code>, <code>liste_creatiers</code> JSON</td><td>FK membre/exercice ; <code>liste_creatiers</code> NULL dans 37/37 prêts</td></tr>
+<tr><td><code>remboursements</code></td><td>Demandes de remboursement</td><td><code>montant</code>, <code>statut</code>, <code>pret_id</code>, <code>exercice_id</code></td><td>Statuts <code>en_attente_tr</code>, <code>valide_tr</code></td></tr>
+<tr><td><code>parametres_generaux</code></td><td>Singleton de configuration</td><td>Montants inscription/solidarité, taux, pénalité, facteur, durée, caisses, paramètres renflouement</td><td><code>singleton_guard = 1</code></td></tr>
+<tr><td><code>parametres_aides</code></td><td>Référentiel des types d’aide</td><td><code>type_aide</code>, <code>montant</code></td><td>3 lignes réelles</td></tr>
+<tr><td><code>flyway_schema_history</code></td><td>Historique des migrations</td><td>20 lignes succès</td><td>Non métier</td></tr>
+</tbody></table>
+<h3 id="3-8-api-contrôleurs-services-et-composants-importants">3.8 API, contrôleurs, services et composants importants</h3>
+<p>Le backend expose les groupes d’endpoints suivants, confirmés par <code>/v3/api-docs</code> et par appels HTTP en lecture seule :</p>
+<table><thead><tr><th>Groupe</th><th>Endpoints principaux</th><th>Opérations</th></tr></thead><tbody>
+<tr><td>Auth</td><td><code>/api/auth/login-membre</code>, <code>/api/auth/login-administration</code></td><td>Connexion sans token</td></tr>
+<tr><td>Membres</td><td><code>/api/membres</code>, <code>/api/membres/{id}</code>, <code>/api/membres/{membreId}/eligible-pret</code>, <code>/eligible-aide</code>, <code>/prets</code>, <code>/sorties</code>, <code>/solde-total</code>, <code>/modifier-mot-de-passe</code></td><td>GET, POST, PUT ; pas de DELETE</td></tr>
+<tr><td>Postes</td><td><code>/api/postes</code>, <code>/api/postes/{id}</code>, <code>/api/postes/occupant/{intitule}</code></td><td>GET, PUT</td></tr>
+<tr><td>Paramètres</td><td><code>/api/parametres</code>, <code>/montant-inscription</code>, <code>/montant-solidarite</code></td><td>GET, PUT</td></tr>
+<tr><td>Aides</td><td><code>/api/aides-parametres</code>, <code>/api/aides-parametres/{id}</code></td><td>GET, POST, PUT, DELETE</td></tr>
+<tr><td>Exercices</td><td><code>/api/exercices</code>, <code>/en-cours</code>, <code>/ouvrir</code>, <code>/ouvrir-force</code>, <code>/cloturer</code></td><td>GET, POST</td></tr>
+<tr><td>Versements</td><td><code>/api/versements</code>, <code>/en-attente</code>, <code>/membre/{membreId}</code>, <code>/epargne</code>, <code>/inscription</code>, <code>/solidarite</code>, <code>/{id}/accepter</code>, <code>/{id}/refuser</code></td><td>GET, POST</td></tr>
+<tr><td>Sorties</td><td><code>/api/sorties</code>, <code>/en-attente-sg</code>, <code>/en-attente-tr</code>, <code>/demande-pret</code>, <code>/demande-retrait</code>, <code>/demande-aide</code>, <code>/{id}/accepter-sg</code>, <code>/accepter-tr</code>, <code>/confirmer-membre</code>, <code>/refuser-sg</code>, <code>/refuser-tr</code></td><td>GET, POST</td></tr>
+<tr><td>Prêts</td><td><code>/api/prets</code>, <code>/{id}/remboursements</code>, <code>/{id}/appliquer-penalite</code>, <code>/verifier-echeances</code></td><td>GET, POST</td></tr>
+<tr><td>Remboursements</td><td><code>/api/remboursements</code>, <code>/en-attente</code>, <code>/{id}/valider</code>, <code>/{id}/refuser</code></td><td>GET, POST</td></tr>
+<tr><td>Simulation</td><td><code>/api/simulation/horloge</code>, <code>/api/events/stream</code></td><td>GET, POST, DELETE</td></tr>
+<tr><td>Divers</td><td><code>/api/hello</code></td><td>GET</td></tr>
+</tbody></table>
+<p>Endpoints déclarés dans l’ancien frontend mais absents du backend réel : <code>/api/sessions</code>, <code>/api/accounts/<em></code>, <code>/api/context</code>, <code>/api/bilan/</em></code>, <code>/api/renfoulements</code>, <code>/api/config/*</code>, <code>/api/notifications/push/token</code>, <code>/auth/refresh</code>, <code>/auth/logout</code>. Ils figurent encore dans <code>API_ENDPOINTS</code> (<code>src/constants/api.ts:14-98</code>) mais ne sont pas appelés par les services actifs.</p>
+<p>Côté frontend, les composants et services structurants sont :</p>
+<ul>
+<li><code>src/context/AppContext.tsx</code> : reconstitution du contexte applicatif ;</li>
+<li><code>src/context/AuthContext.tsx</code> : utilisateur courant ;</li>
+<li><code>src/api/axiosInstance.ts</code> : intercepteurs et gestion d’erreurs ;</li>
+<li><code>src/adapters/webBackendData.ts</code> : mapping entités backend ↔ types frontend ;</li>
+<li><code>src/navigation/AppNavigator.tsx</code>, <code>TabNavigator.tsx</code>, <code>AdminNavigator.tsx</code>, <code>MemberNavigator.tsx</code> ;</li>
+<li><code>src/services/{auth,saving,solidarity,loan,assistance,session,renflouement,config,chatbot,pdfGenerator}.ts</code> ;</li>
+<li><code>src/screens/admin/<em></code> et <code>src/screens/member/</em></code>.</li>
+</ul>
+<h3 id="3-9-fonctionnalités-non-terminées-ou-laissées-en-développement">3.9 Fonctionnalités non terminées ou laissées en développement</h3>
+<table><thead><tr><th>Élément</th><th>Preuve</th><th>État</th></tr></thead><tbody>
+<tr><td>Écran mot de passe oublié</td><td><code>src/screens/auth/ForgotPasswordScreen.tsx:1</code> contient uniquement <code>// TODO</code></td><td>Non implémenté</td></tr>
+<tr><td>Gestion des remboursements avancée</td><td><code>src/screens/admin/RefundsManagementScreen.tsx:13</code> : « Page en développement »</td><td>Non monté dans la navigation</td></tr>
+<tr><td>Écran comptes membres</td><td><code>src/screens/admin/MemberAccountsScreen.tsx</code> présent mais non enregistré</td><td>Code mort / non accessible</td></tr>
+<tr><td>Réouverture d’exercice</td><td><code>src/components/StatusChangeModal.tsx:198-214</code> affiche « Fonctionnalité en construction » après 3 OTP simulés</td><td>Inachevé</td></tr>
+<tr><td>Sessions</td><td><code>src/services/session.service.ts:4-30</code> renvoie <code>[]</code> ou lève une erreur</td><td>Neutralisé</td></tr>
+<tr><td>Module renflouement</td><td><code>src/services/renflouement.service.ts:6-35</code>, <code>src/screens/admin/RenflouementScreen.tsx:21</code></td><td>Neutralisé ; calcul backend simplifié à l’ouverture d’exercice seulement</td></tr>
+<tr><td>Export PDF</td><td><code>src/utils/pdfGenerator.ts:9-15</code></td><td>Neutralisé</td></tr>
+<tr><td>Email/PIN membre</td><td><code>src/services/member.service.ts:173-186</code></td><td>Neutralisé</td></tr>
+<tr><td>Planifications automatiques</td><td><code>src/context/AppContext.tsx:180-182</code></td><td>Neutralisé</td></tr>
+<tr><td>Notifications push</td><td><code>src/services/pushNotifications.service.ts:10</code> renvoie <code>null</code></td><td>Neutralisé</td></tr>
+<tr><td>Tranches de plafond d’emprunt</td><td><code>src/components/BorrowingCeilingIntervals.tsx:13-14</code>, <code>:43-52</code></td><td>Affiche « Aucune tranche disponible »</td></tr>
+</tbody></table>
+<h3 id="3-10-document-de-référence-retenu">3.10 Document de référence retenu</h3>
+<p><strong>Référence principale : <code>output_15.pdf</code>.</strong> C’est le seul document qui couple objectifs, acteurs, besoins numérotés BF-01→BF-24, règles métier révisées, modélisation, algorithmes 4.3.1→4.3.5, scénarios T01→T12, déploiement et annexe « Cahier de charge — Règles métier validées ». Les autres documents sont classés ainsi :</p>
+<ol>
+<li><code>AUDIT_WORKFLOWS_RAPPORT_AMIS.md</code> : matrice utile mais contient déjà des jugements d’implémentation.</li>
+<li><code>COMPTE_RENDU_TESTS_MUTUELLE.md</code> : utile pour dater les corrections et la décision « un seul backend ».</li>
+<li><code>GUIDE_TEST_APPLICATION.md</code> : antérieur aux corrections du 26/11/2026 08:40 ; à utiliser avec prudence.</li>
+<li><code>description.md</code>, <code>scenario_creation_membre.md</code>, <code>SERVICES_DOC.MD</code>, README : documentation de surface ou d’un autre backend.</li>
+<li><code>MUTUELLE_MOBILE_BACKEND_2025-main/readme.md</code> : contient des informations d’accès en clair non reproduites ; à écarter comme référence fonctionnelle.</li>
+</ol>
+<hr/>
+<h2 id="4-audit-fonctionnel-détaillé-par-module">4. Audit fonctionnel détaillé par module</h2>
+<h3 id="4-1-authentification-et-profil">4.1 Authentification et profil</h3>
+<table><thead><tr><th>Critère</th><th>Analyse</th></tr></thead><tbody>
+<tr><td>Objectif</td><td>Permettre la connexion des membres et des agents administratifs, puis modifier le profil.</td></tr>
+<tr><td>Acteurs</td><td>Membre, Président, Trésorier, Secrétaire Général, Commissaire aux comptes (rôles déclarés).</td></tr>
+<tr><td>Opérations</td><td>Connexion membre, connexion administration, lecture du profil, modification mot de passe, mise à jour partielle du membre. Email/PIN neutralisés.</td></tr>
+<tr><td>Données</td><td><code>login</code>, <code>password</code>, <code>membres.couriel</code>, <code>membres.mot_de_passe</code>, <code>postes.intitule</code>, <code>postes.login</code>.</td></tr>
+<tr><td>Règles identifiables</td><td>Bcrypt utilisé pour le stockage ; login membre cherche un membre, login administration cherche un poste puis son occupant.</td></tr>
+<tr><td>Restrictions d’accès</td><td>Aucune côté backend ; côté frontend, <code>is_administrateur</code> sélectionne le navigateur et <code>isReadOnly</code> désactive certains boutons.</td></tr>
+<tr><td>Limites</td><td>Aucun token, aucune session, aucun refresh, aucun PIN effectif, aucun contrôle de rôle serveur, CORS ouvert.</td></tr>
+<tr><td>Statut</td><td><strong>Partiellement implémenté et fonctionnel sur la connexion seulement</strong> ; sécurité déclarée absente.</td></tr>
+</tbody></table>
+<p>Preuves : <code>src/services/auth.service.ts:36-49</code>, <code>:70-83</code>, <code>:96-143</code> ; <code>src/api/axiosInstance.ts:34-46</code> ; <code>SecurityConfig.java:14-23</code>.</p>
+<h3 id="4-2-tableau-de-bord-administrateur">4.2 Tableau de bord administrateur</h3>
+<table><thead><tr><th>Critère</th><th>Analyse</th></tr></thead><tbody>
+<tr><td>Objectif</td><td>Afficher la situation financière, les membres, l’exercice et les accès aux modules de gestion.</td></tr>
+<tr><td>Acteurs</td><td>Administrateur, Président, Trésorier avec variante lecture seule.</td></tr>
+<tr><td>Opérations</td><td>Consultation uniquement ; export PDF présent mais neutralisé.</td></tr>
+<tr><td>Données</td><td><code>/api/membres</code>, <code>/api/parametres</code>, <code>/api/exercices/en-cours</code>, <code>/api/aides-parametres</code>, <code>/api/prets</code>, <code>/api/versements</code>.</td></tr>
+<tr><td>Règles</td><td>Caisse épargnes = somme des épargnes ; dette = somme des dettes ; exercice courant = <code>statut='en cours'</code>.</td></tr>
+<tr><td>Restrictions</td><td><code>isReadOnly</code> pour <code>PRESIDENT</code> et, sur inscriptions, <code>TRESORIER</code>.</td></tr>
+<tr><td>Limites</td><td><code>Nombre Total de Membres</code> peut afficher 0 avant chargement complet ; après rechargement, 60 membres et 19 186 064 FCFA sont affichés. La situation nette peut être négative car elle soustrait la dette totale de la trésorerie. Aucune session affichée : « Aucune session ».</td></tr>
+<tr><td>Statut</td><td><strong>Fonctionnel après rechargement</strong>, avec cohérence partielle et valeurs reconstruites côté client.</td></tr>
+</tbody></table>
+<p>Preuves : <code>src/screens/admin/AdminDashboardScreen.tsx:230-260</code> ; <code>src/services/dashboard.service.ts:1-120</code> ; observation CDP après <code>Page.reload</code>.</p>
+<h3 id="4-3-membres-et-inscriptions">4.3 Membres et inscriptions</h3>
+<table><thead><tr><th>Critère</th><th>Analyse</th></tr></thead><tbody>
+<tr><td>Objectif</td><td>Gérer le référentiel des membres et enregistrer l’inscription.</td></tr>
+<tr><td>Opérations</td><td><code>GET /api/membres</code>, <code>GET /api/membres/{id}</code>, <code>POST /api/membres</code>, <code>PUT /api/membres/{id}</code>, <code>POST /api/versements/inscription</code>. Aucun <code>DELETE /api/membres</code> exposé.</td></tr>
+<tr><td>Règles</td><td>Email unique ; <code>inscription_payee</code> booléen ; <code>dette_inscription</code> ; montant issu de <code>/api/parametres</code> ; contrôle backend sur versement.</td></tr>
+<tr><td>Données</td><td>Identité, contact, mot de passe haché, soldes agrégés, état.</td></tr>
+<tr><td>Restrictions</td><td>Aucune côté backend.</td></tr>
+<tr><td>Limites</td><td>Le rapport annonce une inscription soldée immédiatement ; le backend réel crée un versement dont le statut doit être accepté. Le frontend conserve un fallback `</td><td></td><td>150000<code> alors que la valeur réelle est 50 000 FCFA (</code>InscriptionsScreen.tsx`). Aucune suppression membre malgré BF-02.</td></tr>
+<tr><td>Statut</td><td><strong>Partiellement implémenté</strong> ; lecture/écriture réelles, mais suppression absente et sémantique d’inscription différente.</td></tr>
+</tbody></table>
+<h3 id="4-4-solidarité">4.4 Solidarité</h3>
+<table><thead><tr><th>Critère</th><th>Analyse</th></tr></thead><tbody>
+<tr><td>Objectif</td><td>Enregistrer la contribution de solidarité, éventuellement en tranches, et suivre le fonds social.</td></tr>
+<tr><td>Opérations</td><td><code>POST /api/versements/solidarite</code>, <code>GET /api/versements?raison=solidarite</code>, lecture de <code>caisseSolidarites</code>.</td></tr>
+<tr><td>Règles</td><td>Montant positif ; dette solidarité par membre ; statut de versement ; indépendance vis-à-vis des sessions dans le schéma réel.</td></tr>
+<tr><td>Données</td><td><code>membres.dette_solidarite</code>, <code>parametres_generaux.caisse_solidarites</code>, <code>versements.raison='solidarite'</code>.</td></tr>
+<tr><td>Limites</td><td>Aucun versement réel dans la base : la caisse solidarités vaut 0 alors que 36 membres ont une dette &gt; 0. Le suivi « montant payé » est déduit de <code>montant dû - dette</code>, pas d’un historique de versements.</td></tr>
+<tr><td>Statut</td><td><strong>Partiellement implémenté</strong> ; endpoint réel, mais absence de données transactionnelles et de preuve de paiement.</td></tr>
+</tbody></table>
+<h3 id="4-5-épargne-et-trésor">4.5 Épargne et trésor</h3>
+<table><thead><tr><th>Critère</th><th>Analyse</th></tr></thead><tbody>
+<tr><td>Objectif</td><td>Recevoir des dépôts, enregistrer des retraits et alimenter le trésor.</td></tr>
+<tr><td>Opérations</td><td><code>POST /api/versements/epargne</code>, <code>POST /api/sorties/demande-retrait</code>, <code>GET /api/versements</code>, <code>GET /api/sorties</code>.</td></tr>
+<tr><td>Règles</td><td>Montant &gt; 0 ; retrait ≤ épargne ; exercice en cours requis ; workflow SG puis trésorier puis confirmation membre côté backend.</td></tr>
+<tr><td>Données</td><td><code>membres.epargne</code>, <code>parametres_generaux.caisse_epargnes</code>, <code>versements</code>, <code>sorties</code>.</td></tr>
+<tr><td>Restrictions</td><td>Aucune côté backend.</td></tr>
+<tr><td>Limites</td><td>Aucun versement ni sortie dans la base réelle ; les montants affichés proviennent des champs agrégés injectés. Le frontend crée un retrait puis affiche « Retrait effectué ! » immédiatement, alors que le backend crée une demande en attente.</td></tr>
+<tr><td>Statut</td><td><strong>Partiellement implémenté</strong> ; mécanisme backend présent, chaîne frontend/back désynchronisée.</td></tr>
+</tbody></table>
+<h3 id="4-6-prêts">4.6 Prêts</h3>
+<table><thead><tr><th>Critère</th><th>Analyse</th></tr></thead><tbody>
+<tr><td>Objectif</td><td>Accorder un prêt à un membre éligible et suivre les montants dus.</td></tr>
+<tr><td>Opérations</td><td><code>GET /api/prets</code>, <code>GET /api/membres/{id}/eligible-pret</code>, <code>POST /api/sorties/demande-pret</code>, <code>GET /api/membres/{id}/prets</code>.</td></tr>
+<tr><td>Règles backend</td><td>Éligibilité : inscription soldée, solidarité soldée ou dette nulle, pas d’emprunt en cours, plafond lié à l’épargne et au facteur, trésor suffisant ; création d’une <code>sortie</code> puis d’un <code>pret</code>.</td></tr>
+<tr><td>Données</td><td><code>prets.montant</code>, <code>montant_a_rembourser</code>, <code>date_echeance</code>, <code>statut</code>, <code>liste_creatiers</code>, <code>membres.dette</code>.</td></tr>
+<tr><td>Restrictions</td><td>Aucune côté backend.</td></tr>
+<tr><td>Limites</td><td>37 prêts tous <code>non rembourse</code>, tous échus, avec <code>liste_creatiers</code> NULL ; 5 prêts datés de 2025 rattachés à l’exercice 2026. Les 3 % sont déduits à l’octroi et redistribués immédiatement, alors que le rapport prévoit une redistribution à la clôture de session. Le statut frontend est inféré d’une sous-chaîne « rembourse ».</td></tr>
+<tr><td>Correction récente</td><td>L’ancien calcul soustrayait la dette agrégée du membre du montant d’un prêt individuel, produisant un montant négatif. Le code actuel calcule le reste à partir de <code>montant_total_a_rembourser</code>, soustrait les remboursements <code>valide_tr</code>, puis borne le résultat entre 0 et le total dû (<code>src/screens/admin/LoansScreen.tsx:192-206</code>). L’observation navigateur ne montre plus de montant négatif sur une fiche de prêt. <strong>La correction est limitée à <code>LoansScreen</code></strong> : <code>RepaymentsScreen.tsx:338,391-392,980-981</code> soustrait toujours <code>borrowAmount</code> (dette agrégée) du montant du prêt et peut donc afficher un montant remboursé ou restant incohérent.</td></tr>
+<tr><td>Statut</td><td><strong>Partiellement implémenté et partiellement fonctionnel</strong> ; lecture réelle correcte, mais workflow complet et règles déclarées divergentes.</td></tr>
+</tbody></table>
+<h3 id="4-7-remboursements-et-pénalités">4.7 Remboursements et pénalités</h3>
+<table><thead><tr><th>Critère</th><th>Analyse</th></tr></thead><tbody>
+<tr><td>Objectif</td><td>Enregistrer un remboursement, le valider et appliquer une pénalité de retard.</td></tr>
+<tr><td>Opérations</td><td><code>POST /api/remboursements</code>, <code>GET /api/remboursements/en-attente</code>, <code>POST /api/remboursements/{id}/valider</code>, <code>/refuser</code>, <code>POST /api/prets/{id}/appliquer-penalite</code>, <code>POST /api/prets/verifier-echeances</code>.</td></tr>
+<tr><td>Règles</td><td>Montant positif ; contrôle par rapport à la dette globale du membre ; validation trésorier distincte ; pénalité après échéance.</td></tr>
+<tr><td>Données</td><td><code>remboursements.montant</code>, <code>statut</code>, <code>pret_id</code>, <code>exercice_id</code>, <code>prets.date_echeance</code>, <code>parametres_generaux.montant_penalite_retard</code>.</td></tr>
+<tr><td>Limites</td><td>Le backend valide contre la dette agrégée, pas contre le solde du prêt. L’UI affiche « Remboursement enregistré ! » dès la création, avant validation. Le refus écrit <code>refuse_tr</code> alors que le <code>CHECK</code> Flyway V10 n’autorise que <code>en_attente_tr</code> et <code>valide_tr</code> : échec probable en base réelle, non vérifié en écriture. Aucun remboursement réel n’existe dans la base.</td></tr>
+<tr><td>Statut</td><td><strong>Partiellement implémenté</strong> ; backend cohérent, frontend et modèle de validation à revoir.</td></tr>
+</tbody></table>
+<h3 id="4-8-assistances-et-aides">4.8 Assistances et aides</h3>
+<table><thead><tr><th>Critère</th><th>Analyse</th></tr></thead><tbody>
+<tr><td>Objectif</td><td>Verser une aide à un membre éligible.</td></tr>
+<tr><td>Opérations</td><td><code>GET /api/aides-parametres</code>, <code>POST /api/sorties/demande-aide</code>, <code>GET /api/membres/{id}/eligible-aide</code>, lecture des sorties.</td></tr>
+<tr><td>Règles</td><td>Type d’aide référencé ; éligibilité backend ; fonds social ; workflow SG/trésorier.</td></tr>
+<tr><td>Données</td><td>3 types d’aide réels : décès, maladie, mariage. Le rapport déclare aussi naissance/promotion.</td></tr>
+<tr><td>Blocage réel</td><td><code>AssistanceScreen.tsx:377-380</code> exige <code>currentSession</code>, mais <code>AppContext.tsx:74</code> force <code>currentSession: null</code>. Message : « Session active introuvable. Impossible de créer l’assistance. » Le handler convertit ensuite des UUID en nombre via <code>Number(...)</code>, incompatible avec les identifiants backend (<code>AssistanceScreen.tsx:408-413</code>).</td></tr>
+<tr><td>Statut</td><td><strong>Implémenté côté backend mais non fonctionnel depuis le frontend</strong>.</td></tr>
+</tbody></table>
+<h3 id="4-9-exercices">4.9 Exercices</h3>
+<table><thead><tr><th>Critère</th><th>Analyse</th></tr></thead><tbody>
+<tr><td>Objectif</td><td>Ouvrir et clôturer le cycle annuel.</td></tr>
+<tr><td>Opérations</td><td><code>GET /api/exercices</code>, <code>GET /api/exercices/en-cours</code>, <code>POST /api/exercices/ouvrir</code>, <code>/ouvrir-force</code>, <code>/cloturer</code>.</td></tr>
+<tr><td>Règles</td><td>Un seul exercice en cours, garanti par une colonne générée et une contrainte d’unicité ; clôture bloquée si prêts en cours ; ouverture force disponible.</td></tr>
+<tr><td>Données</td><td>1 exercice <code>en cours</code>, ouvert le 1er janvier 2026, sans date de fermeture.</td></tr>
+<tr><td>Limites</td><td>Aucun nom d’exercice en base : le frontend dérive le libellé de l’année. La réouverture est « en construction » dans l’UI. À l’ouverture, un calcul simplifié ajoute les renflouements inscription et solidarité aux dettes des membres actifs, sans endpoint ni table dédiés.</td></tr>
+<tr><td>Statut</td><td><strong>Partiellement implémenté et fonctionnel pour la lecture et l’ouverture</strong>.</td></tr>
+</tbody></table>
+<h3 id="4-10-sessions-et-agapè">4.10 Sessions et agapè</h3>
+<table><thead><tr><th>Critère</th><th>Analyse</th></tr></thead><tbody>
+<tr><td>Objectif déclaré</td><td>Périodes mensuelles d’un jour, agapè 45 000 FCFA prélevé sur la caisse inscription, intérêts accumulés puis redistribués.</td></tr>
+<tr><td>Réel</td><td>Aucune table <code>sessions</code>, aucun endpoint <code>/api/sessions</code>, aucun service actif. <code>fetchSessions()</code> renvoie <code>[]</code> ; toutes les mutations lèvent une erreur.</td></tr>
+<tr><td>Données</td><td><code>currentSession: null</code>, <code>borrowingCeilingIntervals: []</code>, <code>agapeAmountPerMember</code> non fourni par l’adaptateur.</td></tr>
+<tr><td>Statut</td><td><strong>Totalement absent du backend réel ; neutralisé côté frontend</strong>.</td></tr>
+</tbody></table>
+<h3 id="4-11-renflouement">4.11 Renflouement</h3>
+<table><thead><tr><th>Critère</th><th>Analyse</th></tr></thead><tbody>
+<tr><td>Objectif déclaré</td><td>Calculer en fin d’exercice la répartition équitable des sorties, arrondir à 25 FCFA, enregistrer les paiements et ventiler les caisses.</td></tr>
+<tr><td>Réel</td><td>Aucun endpoint <code>/api/renfoulements</code>, aucune table dédiée, aucun enregistrement de paiement. Le service frontend retourne des listes vides et lève une erreur à la création ; l’écran affiche « Non disponible avec cette base réelle ».</td></tr>
+<tr><td>Partie implémentée</td><td><code>ExerciceService.ouvrirExercice()</code> calcule et ajoute automatiquement deux parts aux dettes des membres actifs : renflouement solidarité (<code>montantSolidarite × totalMembres − caisseSolidarites</code>, plancher 0) et renflouement inscription (<code>mensualite × nbMois + complément + forfait</code>). Répartition par membre actif avec arrondi <code>CEILING</code> à l’entité ; l’état des membres est recalculé ensuite en lot.</td></tr>
+<tr><td>Écarts avec la règle déclarée</td><td>Calcul à l’<strong>ouverture</strong> et non à la clôture ; aucun arrondi à 25 FCFA, aucune transaction typée, aucun suivi de paiement, aucune ventilation dédiée. Le commentaire de la migration V16 affirme à tort qu’aucun renflouement n’est appliqué à l’ouverture.</td></tr>
+<tr><td>Statut</td><td><strong>Partiellement implémenté</strong> (calcul automatique simplifié) ; <strong>module déclaré absent / neutralisé</strong>.</td></tr>
+</tbody></table>
+<h3 id="4-12-bilans-et-export-pdf">4.12 Bilans et export PDF</h3>
+<table><thead><tr><th>Critère</th><th>Analyse</th></tr></thead><tbody>
+<tr><td>Objectif déclaré</td><td>Bilan global, par exercice et par session, export PDF.</td></tr>
+<tr><td>Réel</td><td>Aucun endpoint <code>/api/bilan/*</code>. <code>generateFinancialPDF</code> affiche « Export indisponible » et retourne <code>false</code>. Le handler d’admin teste un retour qui ne peut jamais être vrai.</td></tr>
+<tr><td>Statut</td><td><strong>Absent / neutralisé</strong>.</td></tr>
+</tbody></table>
+<h3 id="4-13-paramètres-globaux">4.13 Paramètres globaux</h3>
+<table><thead><tr><th>Critère</th><th>Analyse</th></tr></thead><tbody>
+<tr><td>Objectif</td><td>Configurer montants, taux, pénalité, durée, facteur, caisses.</td></tr>
+<tr><td>Opérations</td><td><code>GET /api/parametres</code>, <code>PUT /api/parametres</code>, <code>GET /api/parametres/montant-inscription</code>, <code>/montant-solidarite</code>.</td></tr>
+<tr><td>Valeurs réelles</td><td>Inscription 50 000 ; solidarité 150 000 ; taux 3 % ; pénalité 15 000 ; facteur 5 ; durée max 3 mois ; caisse épargnes 19 186 064.</td></tr>
+<tr><td>Limites</td><td>L’écran envoie des champs agapè et seuil de pénalité en sessions qui n’existent pas dans l’entité ; <code>config.service.ts</code> ne traduit que 5 champs réels et ignore ces deux champs. Le fallback frontend 150 000 pour l’inscription contredit la valeur réelle.</td></tr>
+<tr><td>Statut</td><td><strong>Partiellement implémenté et fonctionnel pour les champs existants</strong>.</td></tr>
+</tbody></table>
+<h3 id="4-14-chatbot">4.14 Chatbot</h3>
+<table><thead><tr><th>Critère</th><th>Analyse</th></tr></thead><tbody>
+<tr><td>Objectif déclaré</td><td>Assistant contextuel avec proxy backend, clé Gemini jamais exposée côté client, contexte financier réel.</td></tr>
+<tr><td>Réel</td><td><code>@google/generative-ai</code> est instancié dans le frontend (<code>src/services/chatbot.service.ts:1-4</code>, <code>:371-391</code>) ; la clé est lue depuis <code>EXPO_PUBLIC_*</code> et une valeur codée en dur existe dans <code>eas.json</code> (valeur non reproduite). Aucun contrôleur proxy.</td></tr>
+<tr><td>Contexte</td><td>Quelques champs réels sont combinés à une base de connaissances textuelle contenant des exemples chiffrés fixes.</td></tr>
+<tr><td>Statut</td><td><strong>Partiellement implémenté mais non conforme à l’architecture déclarée</strong> ; fonctionnement réel non vérifié faute de clé valide et d’appel contrôlé.</td></tr>
+</tbody></table>
+<h3 id="4-15-services-transverses-neutralisés">4.15 Services transverses neutralisés</h3>
+<table><thead><tr><th>Service</th><th>Comportement réel</th><th>Preuve</th></tr></thead><tbody>
+<tr><td>Email/PIN membre</td><td>Erreur « indisponible »</td><td><code>src/services/member.service.ts:173-186</code></td></tr>
+<tr><td>Notification push</td><td>Retourne <code>null</code></td><td><code>src/services/pushNotifications.service.ts:10</code></td></tr>
+<tr><td>Planifications</td><td>Erreur « indisponible »</td><td><code>src/context/AppContext.tsx:180-182</code></td></tr>
+<tr><td>Mot de passe oublié</td><td><code>// TODO</code></td><td><code>src/screens/auth/ForgotPasswordScreen.tsx:1</code></td></tr>
+<tr><td>Réouverture exercice</td><td>« Fonctionnalité en construction »</td><td><code>src/components/StatusChangeModal.tsx:198-214</code></td></tr>
+</tbody></table>
+<hr/>
+<h2 id="5-analyse-approfondie-des-workflows">5. Analyse approfondie des workflows</h2>
+<p>Les workflows ci-dessous sont reconstitués à partir du code réellement présent. Lorsqu’un processus est déclaré mais interrompu, l’étape d’arrêt est explicitement indiquée. Aucun workflow fictif n’a été ajouté pour masquer une lacune.</p>
+<h3 id="w1-connexion-d-un-membre-ou-d-un-agent-administratif">W1 — Connexion d’un membre ou d’un agent administratif</h3>
+<ol>
+<li><strong>Nom</strong> : Connexion membre / administration.</li>
+<li><strong>Objectif</strong> : obtenir un profil local permettant de sélectionner le bon navigateur.</li>
+<li><strong>Acteur initiateur</strong> : membre ou agent administratif.</li>
+<li><strong>Acteurs secondaires</strong> : aucun ; le backend agit comme fournisseur d’identité déclaré.</li>
+<li><strong>Préconditions</strong> : saisie d’un login et d’un mot de passe ; backend joignable.</li>
+<li><strong>Étapes</strong> : (1) saisie ; (2) <code>POST /api/auth/login-membre</code> ou <code>/login-administration</code> ; (3) backend compare le mot de passe haché ; (4) backend renvoie <code>{success,message,data}</code> sans token ; (5) frontend supprime les anciens jetons locaux ; (6) utilisateur persisté localement ; (7) <code>AppNavigator</code> choisit Admin/Member.</li>
+<li><strong>Décisions</strong> : endpoint choisi selon le type de compte ; <code>is_administrateur</code> détermine le navigateur ; PIN non exigé en mode réel.</li>
+<li><strong>Données</strong> : login, mot de passe, profil membre ou poste + occupant.</li>
+<li><strong>Résultat attendu</strong> : accès à l’interface correspondante.</li>
+<li><strong>Erreurs / blocages</strong> : 401 si identifiants incorrects ; aucun refresh possible ; logout purement local.</li>
+<li><strong>Contrôles</strong> : bcrypt côté backend ; aucune autorisation serveur ; aucun verrou de compte.</li>
+<li><strong>Permissions</strong> : aucune côté backend ; contrôle d’interface uniquement.</li>
+</ol>
+<pre class="mermaid">sequenceDiagram
+    participant U as Utilisateur
+    participant F as Frontend
+    participant A as AuthController
+    participant DB as Base réelle
+    U-&gt;&gt;F: login + mot de passe
+    F-&gt;&gt;A: POST /api/auth/login-*
+    A-&gt;&gt;DB: recherche membre ou poste
+    DB--&gt;&gt;A: profil + hash
+    A--&gt;&gt;F: {success, data} sans token
+    F-&gt;&gt;F: persistance locale utilisateur
+    F-&gt;&gt;F: choix du navigateur</pre>
+<p><strong>Interruption / limite</strong> : le workflow s’achève fonctionnellement sur le plan de la navigation, mais s’arrête avant toute sécurité durable : pas de token, pas de session, pas de RBAC, pas de PIN. Le statut est donc <strong>partiellement fonctionnel</strong>.</p>
+<hr/>
+<h3 id="w2-chargement-du-tableau-de-bord-administrateur">W2 — Chargement du tableau de bord administrateur</h3>
+<ol>
+<li><strong>Nom</strong> : Affichage de la situation financière administrative.</li>
+<li><strong>Objectif</strong> : consolider membres, caisses, prêts, exercice et aides.</li>
+<li><strong>Acteur initiateur</strong> : administrateur / président / trésorier.</li>
+<li><strong>Acteurs secondaires</strong> : backend web.</li>
+<li><strong>Préconditions</strong> : utilisateur local présent ou écran administrateur ouvert.</li>
+<li><strong>Étapes</strong> : (1) montage de l’écran ; (2) appels parallèles vers <code>/api/membres</code>, <code>/api/parametres</code>, <code>/api/exercices/en-cours</code>, <code>/api/aides-parametres</code>, <code>/api/prets</code>, <code>/api/versements</code> ; (3) mapping via <code>webBackendData.ts</code> ; (4) calcul des statistiques ; (5) rendu des cartes.</li>
+<li><strong>Décisions</strong> : <code>isReadOnly</code> selon le rôle ; exercice courant ou non ; présence de session (toujours absente).</li>
+<li><strong>Données</strong> : membres mapped, paramètres, prêts, versements, exercice.</li>
+<li><strong>Résultat attendu</strong> : cartes cohérentes avec la base.</li>
+<li><strong>Erreurs / blocages</strong> : avant rechargement complet, certaines cartes peuvent afficher 0 ; toast « Problème de connexion » peut apparaître si une requête secondaire échoue. Après <code>Page.reload</code>, les valeurs réelles sont affichées.</li>
+<li><strong>Contrôles</strong> : agrégats sommés côté frontend ; aucune vérification serveur des droits.</li>
+<li><strong>Permissions</strong> : lecture seulement pour Président/Trésorier par convention UI.</li>
+</ol>
+<p><strong>Observation runtime</strong> : après rechargement, 60 membres et 19 186 064 FCFA de trésor sont affichés ; aucune session ; exercice 2026 en cours. Le workflow est <strong>fonctionnel après stabilisation du chargement</strong>, mais la situation nette négative traduit une dette réelle de 44 520 000 FCFA, pas une erreur de calcul.</p>
+<hr/>
+<h3 id="w3-création-d-un-membre-et-enregistrement-de-l-inscription">W3 — Création d’un membre et enregistrement de l’inscription</h3>
+<ol>
+<li><strong>Nom</strong> : Création membre + inscription.</li>
+<li><strong>Objectif</strong> : ajouter un membre et enregistrer sa contribution d’inscription.</li>
+<li><strong>Acteur initiateur</strong> : interface administrative.</li>
+<li><strong>Acteurs secondaires</strong> : backend, table <code>membres</code>, table <code>versements</code>.</li>
+<li><strong>Préconditions</strong> : exercice en cours ; email non déjà utilisé ; montant d’inscription connu.</li>
+<li><strong>Étapes</strong> : (1) saisie du profil ; (2) <code>POST /api/membres</code> ; (3) backend hache le mot de passe et initialise les soldes ; (4) <code>POST /api/versements/inscription</code> ; (5) backend crée un versement avec statut d’attente ; (6) acceptation séparée via <code>/api/versements/{id}/accepter</code> ; (7) mise à jour de <code>inscription_payee</code> et de la caisse.</li>
+<li><strong>Décisions</strong> : inscription immédiate déclarée vs versement en attente réel ; anti-double-saisie déclaré non retrouvé comme contrôle explicite.</li>
+<li><strong>Données</strong> : identité, mot de passe haché, montant, statut de versement, caisse inscriptions.</li>
+<li><strong>Résultat attendu</strong> : membre actif et inscription soldée.</li>
+<li><strong>Erreurs / blocages</strong> : email dupliqué ; montant invalide ; absence de suppression membre ; fallback frontend 150 000 FCFA au lieu de 50 000 FCFA.</li>
+<li><strong>Contrôles</strong> : email unique en base, validation du versement, contraintes CHECK.</li>
+<li><strong>Permissions</strong> : aucune côté backend.</li>
+</ol>
+<p><strong>Écart</strong> : le rapport déclare une inscription soldée en une seule opération (<code>/tmp/opencode/output_15.txt:776-777</code>, <code>:445-449</code>) ; le backend réel utilise un versement dont l’acceptation est une étape distincte. Le workflow est <strong>partiellement fonctionnel mais différent du référentiel</strong>.</p>
+<hr/>
+<h3 id="w4-versement-d-épargne-d-inscription-ou-de-solidarité">W4 — Versement d’épargne, d’inscription ou de solidarité</h3>
+<ol>
+<li><strong>Nom</strong> : Demande et acceptation d’un versement.</li>
+<li><strong>Objectif</strong> : créditer une caisse et réduire une dette.</li>
+<li><strong>Acteur initiateur</strong> : interface administrative.</li>
+<li><strong>Acteurs secondaires</strong> : secrétaire/trésorier selon les règles déclarées.</li>
+<li><strong>Préconditions</strong> : membre existant, exercice en cours, montant &gt; 0.</li>
+<li><strong>Étapes</strong> : (1) choix du type ; (2) <code>POST /api/versements/{epargne|inscription|solidarite}</code> ; (3) backend crée <code>versements</code> avec statut ; (4) consultation de <code>/api/versements/en-attente</code> ; (5) <code>POST /api/versements/{id}/accepter</code> ou <code>/refuser</code> ; (6) backend met à jour caisse et dette ; (7) frontend invalide les caches React Query.</li>
+<li><strong>Décisions</strong> : raison du versement ; acceptation ou refus.</li>
+<li><strong>Données</strong> : <code>versements.montant</code>, <code>raison</code>, <code>statut</code>, caisses, dettes.</li>
+<li><strong>Résultat attendu</strong> : caisse mise à jour et dette réduite.</li>
+<li><strong>Erreurs / blocages</strong> : aucun versement réel dans la base ; les caisses affichées proviennent des champs agrégés ; <code>versements.statut</code> n’a pas de défaut DB.</li>
+<li><strong>Contrôles</strong> : montant positif, raison autorisée, statut autorisé par CHECK.</li>
+<li><strong>Permissions</strong> : aucune côté backend.</li>
+</ol>
+<pre class="mermaid">flowchart TD
+    A[Saisie montant] --&gt; B{Type}
+    B --&gt;|épargne| C[POST /api/versements/epargne]
+    B --&gt;|inscription| D[POST /api/versements/inscription]
+    B --&gt;|solidarité| E[POST /api/versements/solidarite]
+    C --&gt; F[versements en attente]
+    D --&gt; F
+    E --&gt; F
+    F --&gt; G[GET /api/versements/en-attente]
+    G --&gt; H{Décision}
+    H --&gt;|accepter| I[Mise à jour caisse + dette]
+    H --&gt;|refuser| J[Statut refusé]</pre>
+<p><strong>État</strong> : workflow backend <strong>implémenté</strong> ; fonctionnement réel <strong>non vérifié en écriture</strong> car l’audit est lecture seule ; données de démonstration <strong>absentes</strong>.</p>
+<hr/>
+<h3 id="w5-retrait-d-épargne">W5 — Retrait d’épargne</h3>
+<ol>
+<li><strong>Nom</strong> : Retrait d’épargne avec validation.</li>
+<li><strong>Objectif</strong> : réduire l’épargne d’un membre après contrôle et validations.</li>
+<li><strong>Acteur initiateur</strong> : interface administrative / membre selon les documents.</li>
+<li><strong>Acteurs secondaires</strong> : Secrétaire Général, Trésorier, membre confirmant.</li>
+<li><strong>Préconditions</strong> : exercice en cours ; épargne suffisante ; montant &gt; 0.</li>
+<li><strong>Étapes backend</strong> : (1) <code>POST /api/sorties/demande-retrait</code> ; (2) création d’une <code>sortie</code> au statut <code>en_attente_secretaire_general</code> ; (3) <code>/api/sorties/en-attente-sg</code> ; (4) <code>POST /api/sorties/{id}/accepter-sg</code> ; (5) <code>/api/sorties/en-attente-tr</code> ; (6) <code>POST /api/sorties/{id}/accepter-tr</code> ; (7) <code>POST /api/sorties/{id}/confirmer-membre</code> ; (8) débit de l’épargne et de la caisse.</li>
+<li><strong>Décisions</strong> : refus SG ou trésorier ; confirmation membre.</li>
+<li><strong>Données</strong> : <code>sorties</code>, <code>membres.epargne</code>, <code>parametres.caisse_epargnes</code>.</li>
+<li><strong>Résultat attendu</strong> : retrait validé et trésor mis à jour.</li>
+<li><strong>Erreurs / blocages</strong> : montant &gt; épargne ; exercice absent ; le frontend affiche « Retrait effectué ! » immédiatement après la demande, avant validation.</li>
+<li><strong>Contrôles</strong> : montant positif, solde suffisant, statuts de workflow.</li>
+<li><strong>Permissions</strong> : déclarées par rôle, non appliquées côté backend.</li>
+</ol>
+<p><strong>Interruption</strong> : la chaîne backend existe, mais le frontend ne reflète pas l’état d’attente. Le workflow est <strong>partiellement implémenté et désynchronisé</strong>.</p>
+<hr/>
+<h3 id="w6-demande-de-prêt">W6 — Demande de prêt</h3>
+<ol>
+<li><strong>Nom</strong> : Octroi d’un prêt.</li>
+<li><strong>Objectif</strong> : accorder un prêt éligible et alimenter les intérêts.</li>
+<li><strong>Acteur initiateur</strong> : interface administrative / membre demands selon les documents.</li>
+<li><strong>Acteurs secondaires</strong> : backend, SG, trésorier.</li>
+<li><strong>Préconditions</strong> : exercice en cours ; membre éligible ; trésor suffisant.</li>
+<li><strong>Étapes</strong> : (1) <code>GET /api/membres/{id}/eligible-pret</code> ; (2) affichage du plafond ; (3) <code>POST /api/sorties/demande-pret</code> ; (4) création d’une sortie puis d’un prêt ; (5) validations SG/TR ; (6) confirmation membre ; (7) déduction des 3 % et crédit du net perçu ; (8) mise à jour de <code>membres.dette</code> et de la caisse.</li>
+<li><strong>Décisions</strong> : éligibilité ; montant ≤ plafond ; trésor suffisant ; refus éventuel.</li>
+<li><strong>Données</strong> : <code>sorties</code>, <code>prets</code>, <code>membres.epargne</code>, <code>dette</code>, <code>interet</code>, caisses.</li>
+<li><strong>Résultat attendu</strong> : prêt enregistré et remboursable.</li>
+<li><strong>Erreurs / blocages</strong> : 37 prêts réels tous non remboursés et échus ; <code>liste_creatiers</code> vide ; redistribution des intérêts non rattachée à une session ; aucun contrôle de rôle.</li>
+<li><strong>Contrôles</strong> : éligibilité backend, plafond, montant, exercice.</li>
+<li><strong>Permissions</strong> : déclarées, non appliquées.</li>
+</ol>
+<pre class="mermaid">sequenceDiagram
+    participant F as Frontend
+    participant B as Backend
+    participant D as Base
+    F-&gt;&gt;B: GET /eligible-pret
+    B-&gt;&gt;D: lit membre + paramètres + prêts
+    B--&gt;&gt;F: éligibilité + plafond
+    F-&gt;&gt;B: POST /api/sorties/demande-pret
+    B-&gt;&gt;D: crée sortie en attente
+    B-&gt;&gt;B: valide SG/TR puis confirme
+    B-&gt;&gt;D: crée pret, met à jour dette, intérêts, caisse
+    B--&gt;&gt;F: réponse</pre>
+<p><strong>Interruption</strong> : le workflow s’arrête fonctionnellement après l’octroi ; la redistribution à la clôture de session déclarée dans le rapport n’existe pas. Statut : <strong>partiellement implémenté, fonctionnel pour la lecture et l’enregistrement de prêts existants</strong>.</p>
+<hr/>
+<h3 id="w7-remboursement-d-un-prêt-et-pénalité">W7 — Remboursement d’un prêt et pénalité</h3>
+<ol>
+<li><strong>Nom</strong> : Remboursement et pénalité de retard.</li>
+<li><strong>Objectif</strong> : réduire la dette d’un membre et clôturer un prêt soldé.</li>
+<li><strong>Acteur initiateur</strong> : interface administrative.</li>
+<li><strong>Acteurs secondaires</strong> : trésorier validateur.</li>
+<li><strong>Préconditions</strong> : prêt en cours ; montant &gt; 0.</li>
+<li><strong>Étapes</strong> : (1) <code>POST /api/remboursements</code> ; (2) backend contrôle la dette globale ; (3) création au statut <code>en_attente_tr</code> ; (4) <code>GET /api/remboursements/en-attente</code> ; (5) <code>POST /api/remboursements/{id}/valider</code> ; (6) mise à jour du prêt, de la dette et de la caisse ; (7) pénalité possible via <code>POST /api/prets/{id}/appliquer-penalite</code>.</li>
+<li><strong>Décisions</strong> : validation ou refus ; pénalité si échéance dépassée.</li>
+<li><strong>Données</strong> : <code>remboursements</code>, <code>prets</code>, <code>membres.dette</code>, <code>parametres.montant_penalite_retard</code>.</li>
+<li><strong>Résultat attendu</strong> : dette réduite, prêt soldé si solde nul.</li>
+<li><strong>Erreurs / blocages</strong> : validation par dette agrégée au lieu du solde du prêt ; UI annonce le succès avant validation ; 37 prêts échus et 0 remboursement réel.</li>
+<li><strong>Contrôles</strong> : montant positif, statut, échéance, horloge de simulation disponible.</li>
+<li><strong>Permissions</strong> : aucune côté backend.</li>
+</ol>
+<pre class="mermaid">flowchart LR
+    A[POST /api/remboursements] --&gt; B[statut en_attente_tr]
+    B --&gt; C{validation trésorier}
+    C --&gt;|valider| D[mise à jour dette + prêt]
+    C --&gt;|refuser| E[statut refusé]
+    A --&gt; F[UI affiche succès immédiat]</pre>
+<p><strong>Correction vérifiée dans <code>LoansScreen</code> uniquement</strong> : le calcul du reste dû par prêt n’utilise plus la dette agrégée mais les remboursements dont la note indique <code>valide_tr</code>, avec bornage entre 0 et le total dû. Le montant négatif observé antérieurement n’apparaît plus dans l’observation navigateur sur cet écran. <code>RepaymentsScreen.tsx:338,391-392,980-981</code> conserve le calcul <code>montant du prêt − borrowAmount</code> et reste donc exposé au même défaut. Le workflow reste <strong>partiellement implémenté</strong> en raison de la validation prématurée annoncée par l’UI et du <code>CHECK</code> contradictoire sur <code>refuse_tr</code>.</p>
+<hr/>
+<h3 id="w8-assistance-à-un-membre">W8 — Assistance à un membre</h3>
+<ol>
+<li><strong>Nom</strong> : Demande et versement d’une aide.</li>
+<li><strong>Objectif</strong> : verser une aide prévue au référentiel à un membre éligible.</li>
+<li><strong>Acteur initiateur</strong> : interface administrative.</li>
+<li><strong>Acteurs secondaires</strong> : backend, SG, trésorier.</li>
+<li><strong>Préconditions</strong> : exercice en cours ; type d’aide existant ; membre éligible ; fonds social suffisant.</li>
+<li><strong>Étapes prévues par le backend</strong> : (1) <code>GET /api/membres/{id}/eligible-aide</code> ; (2) <code>POST /api/sorties/demande-aide</code> ; (3) création d’une sortie ; (4) validations SG/TR ; (5) confirmed membre ; (6) débit du fonds social.</li>
+<li><strong>Décisions</strong> : éligibilité ; montant du type d’aide ; validations.</li>
+<li><strong>Données</strong> : <code>parametres_aides</code>, <code>sorties</code>, <code>caisse_solidarites</code>.</li>
+<li><strong>Résultat attendu</strong> : aide enregistrée et fonds social débité.</li>
+<li><strong>Blocage réel</strong> : <code>AssistanceScreen</code> exige une session active alors que le contexte force <code>currentSession: null</code> ; message « Session active introuvable… ». Ensuite, des UUID sont convertis en nombres.</li>
+<li><strong>Contrôles</strong> : backend présents, mais non atteints depuis l’écran actuel.</li>
+<li><strong>Permissions</strong> : déclarées par rôle, non appliquées.</li>
+</ol>
+<pre class="mermaid">flowchart TD
+    A[Écran Assistance] --&gt; B{currentSession ?}
+    B --&gt;|null| C[Erreur : session active introuvable]
+    C --&gt; D[Arrêt du workflow]
+    B --&gt;|présent| E[POST /api/sorties/demande-aide]
+    E --&gt; F[Validations SG/TR\nnon atteintes en pratique]</pre>
+<p><strong>Interruption précise</strong> : étape 2 du frontend. Le backend est implémenté, mais le workflow utilisateur est <strong>non fonctionnel</strong>.</p>
+<hr/>
+<h3 id="w9-ouverture-et-clôture-d-un-exercice">W9 — Ouverture et clôture d’un exercice</h3>
+<ol>
+<li><strong>Nom</strong> : Cycle de vie d’un exercice.</li>
+<li><strong>Objectif</strong> : ouvrir un nouvel exercice annuel et clôturer l’exercice courant.</li>
+<li><strong>Acteur initiateur</strong> : interface administrative.</li>
+<li><strong>Acteurs secondaires</strong> : backend, base des prêts.</li>
+<li><strong>Préconditions</strong> : aucun exercice en cours pour ouvrir ; aucun prêt non remboursé pour clôturer.</li>
+<li><strong>Étapes</strong> : (1) lecture <code>/api/exercices/en-cours</code> ; (2) <code>POST /api/exercices/ouvrir</code> ; (3) backend vérifie l’unicité ; (4) calcul simplifié des renflouements inscription/solidarité ajouté aux dettes des membres actifs ; (5) clôture via <code>POST /api/exercices/cloturer</code> ; (6) blocage si prêts en cours ; (7) mise à jour du statut et de la date de fermeture.</li>
+<li><strong>Décisions</strong> : ouverture normale ou forcée ; clôture autorisée ou bloquée.</li>
+<li><strong>Données</strong> : <code>exercices</code>, <code>prets</code>, <code>parametres_generaux</code>.</li>
+<li><strong>Résultat attendu</strong> : un seul exercice en cours.</li>
+<li><strong>Erreurs / blocages</strong> : exercice déjà ouvert ; prêts en cours ; réouverture « en construction » dans l’UI.</li>
+<li><strong>Contrôles</strong> : colonne générée + contrainte d’unicité, contrôle des prêts.</li>
+<li><strong>Permissions</strong> : aucune côté backend.</li>
+</ol>
+<p><strong>État</strong> : lecture et ouverture <strong>fonctionnelles</strong> ; clôture <strong>implémentée mais non vérifiable en écriture</strong> ; réouverture <strong>inachevée</strong>.</p>
+<hr/>
+<h3 id="w10-session-et-agapè">W10 — Session et agapè</h3>
+<ol>
+<li><strong>Nom</strong> : Création d’une session avec prélèvement d’agapè.</li>
+<li><strong>Objectif déclaré</strong> : créer une période d’un jour, prélever 45 000 FCFA sur la caisse inscription et accumuler les intérêts.</li>
+<li><strong>Acteur initiateur</strong> : Secrétaire Général selon le rapport.</li>
+<li><strong>Acteurs secondaires</strong> : backend, caisse inscription.</li>
+<li><strong>Préconditions déclarées</strong> : exercice en cours ; intitulé ; date de début.</li>
+<li><strong>Étapes déclarées</strong> : (1) saisie ; (2) validation de la période ; (3) création session ; (4) prélèvement agapè ; (5) transaction <code>AGAPE</code> ; (6) fin automatique à +24 h ; (7) redistribution des intérêts.</li>
+<li><strong>Décisions</strong> : session active ou planifiée ; validité vis-à-vis de l’exercice.</li>
+<li><strong>Données déclarées</strong> : <code>Session</code>, <code>Transaction</code>, caisses.</li>
+<li><strong>Résultat attendu</strong> : session active et agapè débité.</li>
+<li><strong>Blocage réel</strong> : aucune table, aucun endpoint, <code>fetchSessions()</code> renvoie <code>[]</code>, toutes les mutations lèvent une erreur. <code>SessionModal</code> construit encore un payload qui n’a aucune cible.</li>
+<li><strong>Contrôles déclarés</strong> : <code>isActive</code> unique ; présents uniquement dans le rapport.</li>
+<li><strong>Permissions déclarées</strong> : SG ; non appliquées.</li>
+</ol>
+<p><strong>Interruption précise</strong> : dès l’appel au service frontend. Le workflow est <strong>totalement absent dans le socle réel</strong>.</p>
+<hr/>
+<h3 id="w11-renflouement">W11 — Renflouement</h3>
+<ol>
+<li><strong>Nom</strong> : Calcul et paiement du renflouement.</li>
+<li><strong>Objectif déclaré</strong> : répartir en fin d’exercice les sorties entre membres et enregistrer les paiements.</li>
+<li><strong>Acteur initiateur</strong> : Secrétaire Général.</li>
+<li><strong>Acteurs secondaires</strong> : membres, trésorier.</li>
+<li><strong>Préconditions déclarées</strong> : exercice proche de la clôture ; totaux sorties/agapès ; membres de référence.</li>
+<li><strong>Étapes déclarées 4.3.1</strong> : agrégation, membres de référence, montant unitaire arrondi à 25 FCFA, attribution à tous les membres actifs, transactions typées, simulation sans écriture.</li>
+<li><strong>Étapes déclarées 4.3.2</strong> : paiement, ventilation inscription/social, décrement dette, réévaluation statut.</li>
+<li><strong>Données déclarées</strong> : <code>Renfoulement</code>, <code>Transaction</code>, caisses, dettes.</li>
+<li><strong>Résultat attendu</strong> : membres en règle et caisses ajustées.</li>
+<li><strong>Partie réellement exécutée</strong> : à l’ouverture d’exercice, <code>ExerciceService</code> ajoute aux dettes des membres actifs les parts de renflouement inscription et solidarité calculées depuis les paramètres et les caisses. <strong>Blocage réel</strong> : aucun endpoint <code>/api/renfoulements</code>, aucune table, aucun paiement enregistré ; service frontend levé en erreur ; écran « Non disponible avec cette base réelle ».</li>
+<li><strong>Contrôles déclarés</strong> : arrondi à 25 FCFA, ventilation, transactionnalité ; non vérifiables côté backend (arrondi <code>CEILING</code> à l’entité uniquement).</li>
+<li><strong>Permissions déclarées</strong> : SG ; non appliquées.</li>
+</ol>
+<p><strong>Interruption précise</strong> : le calcul automatique s’exécute à l’ouverture ; le workflow déclaré (calcul à la clôture, arrondi 25 FCFA, enregistrement des paiements, ventilation dédiée) s’interrompt avant toute opération dédiée : aucun endpoint ni table. Statut : <strong>partiellement implémenté</strong> (calcul simplifié) et <strong>module déclaré absent</strong>.</p>
+<hr/>
+<h3 id="w12-bilan-et-export-pdf">W12 — Bilan et export PDF</h3>
+<ol>
+<li><strong>Nom</strong> : Consultation et export d’un bilan financier.</li>
+<li><strong>Objectif déclaré</strong> : bilan global, par exercice, par session, export PDF.</li>
+<li><strong>Acteur initiateur</strong> : administrateur.</li>
+<li><strong>Acteurs secondaires</strong> : backend de bilan déclaré.</li>
+<li><strong>Préconditions déclarées</strong> : exercice/session sélectionné.</li>
+<li><strong>Étapes déclarées</strong> : sélection, appel <code>/api/bilan/*</code>, agrégation, rendu, export.</li>
+<li><strong>Décisions</strong> : périmètre du bilan.</li>
+<li><strong>Données</strong> : transactions, caisses, exercices, sessions.</li>
+<li><strong>Résultat attendu</strong> : bilan lisible et PDF téléchargé.</li>
+<li><strong>Blocage réel</strong> : endpoints 404 ; <code>pdfGenerator</code> affiche « Export indisponible » et retourne <code>false</code> ; handler d’admin inatteignable.</li>
+<li><strong>Contrôles</strong> : aucun.</li>
+<li><strong>Permissions</strong> : déclarées, non appliquées.</li>
+</ol>
+<p><strong>Interruption précise</strong> : au niveau de la génération PDF, et même avant pour les endpoints de bilan. Statut : <strong>absent</strong>.</p>
+<hr/>
+<h3 id="w13-conversation-avec-le-chatbot">W13 — Conversation avec le chatbot</h3>
+<ol>
+<li><strong>Nom</strong> : Assistant IA contextuel.</li>
+<li><strong>Objectif déclaré</strong> : répondre aux questions financières avec contexte membre via proxy backend.</li>
+<li><strong>Acteur initiateur</strong> : membre ou administrateur.</li>
+<li><strong>Acteurs secondaires</strong> : service Gemini déclaré côté backend.</li>
+<li><strong>Préconditions</strong> : clé valide, contexte utilisateur disponible.</li>
+<li><strong>Étapes réelles</strong> : (1) ouverture de l’écran Chatbot ; (2) saisie ; (3) construction du prompt avec base de connaissances textuelle et champs réels ; (4) appel direct <code>@google/generative-ai</code> depuis le client ; (5) affichage de la réponse.</li>
+<li><strong>Décisions</strong> : rôle membre/admin ; présence de données de contexte.</li>
+<li><strong>Données</strong> : solde, dettes, emprunt, exemples chiffrés fixes.</li>
+<li><strong>Résultat attendu</strong> : réponse contextuelle.</li>
+<li><strong>Erreurs / blocages</strong> : clé côté client, valeur codée en dur dans <code>eas.json</code>, pas de proxy backend, pas de dégradation gracieuse vérifiée ; fonctionnement réel non vérifié sans clé valide.</li>
+<li><strong>Contrôles</strong> : aucun contrôle de sécurité serveur identifiable.</li>
+<li><strong>Permissions</strong> : aucune.</li>
+</ol>
+<p><strong>Écart architectural</strong> : le rapport affirme que la clé « n’est jamais exposée dans le code client » (<code>/tmp/opencode/output_15.txt:2175-2177</code>) ; le code réel fait l’inverse. Statut : <strong>partiellement implémenté, non conforme et non vérifié en fonctionnement</strong>.</p>
+<hr/>
+<h2 id="6-audit-de-la-base-de-données-et-des-échanges-avec-le-backend">6. Audit de la base de données et des échanges avec le backend</h2>
+<h3 id="6-1-mécanismes-de-connexion-et-d-accès">6.1 Mécanismes de connexion et d’accès</h3>
+<p><code>spring.datasource.url</code> utilise <code>jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:mutuelle_db}</code> avec utilisateur et mot de passe externalisés (<code>application.properties:7-11</code>, valeur du mot de passe non reproduite). Le backend réellement observé sur <code>:8080</code> utilise la base <code>mutuelle_db_reelle</code> par surcharge d’environnement. Hibernate est en <code>ddl-auto=validate</code> et Flyway est activé avec <code>clean-disabled=true</code> (<code>application.properties:12-30</code>). Aucune écriture n’a été effectuée pendant cet audit : les appels HTTP ont été limités aux verbes GET et aux lectures via <code>information_schema</code> / agrégats.</p>
+<p>Le compte applicatif courant dispose de privileges étendus sur la base : la discipline de lecture seule observée pendant l’audit est une règle de conduite, pas une restriction imposée par le granting de la base. Ce point est un risque de sécurité important.</p>
+<h3 id="6-2-schéma-tables-et-relations">6.2 Schéma, tables et relations</h3>
+<p>Le schéma contient 10 tables : 9 tables métier et <code>flyway_schema_history</code>. Moteur InnoDB, charset <code>utf8mb4</code>, collation <code>utf8mb4_unicode_ci</code>. Aucune vue, trigger, routine ni événement.</p>
+<table><thead><tr><th>Table</th><th>Colonnes</th><th>Rôle principal</th><th>Contraintes notables</th></tr></thead><tbody>
+<tr><td><code>membres</code></td><td>18</td><td>Référentiel et état financier agrégé</td><td>Email unique, 8 CHECK, booléens de paiement, dettes ≥ 0</td></tr>
+<tr><td><code>postes</code></td><td>8</td><td>Rôles administratifs</td><td>4 intitulés autorisés, FK vers membre</td></tr>
+<tr><td><code>exercices</code></td><td>5</td><td>Cycle annuel</td><td>Colonne générée garantissant un seul exercice en cours</td></tr>
+<tr><td><code>versements</code></td><td>8</td><td>Entrées d’argent</td><td><code>statut</code> NOT NULL sans défaut ; 3 CHECK</td></tr>
+<tr><td><code>sorties</code></td><td>7</td><td>Prêts, retraits, aides</td><td>7 statuts de workflow</td></tr>
+<tr><td><code>prets</code></td><td>11</td><td>Emprunts</td><td>FK membre/exercice ; JSON <code>liste_creatiers</code></td></tr>
+<tr><td><code>remboursements</code></td><td>6</td><td>Remboursements</td><td>FK prêt/exercice ; 2 statuts</td></tr>
+<tr><td><code>parametres_generaux</code></td><td>15</td><td>Singleton de configuration</td><td><code>singleton_guard=1</code></td></tr>
+<tr><td><code>parametres_aides</code></td><td>3</td><td>Types d’aide</td><td><code>montant &gt; 0</code></td></tr>
+<tr><td><code>flyway_schema_history</code></td><td>10</td><td>Historique migrations</td><td>20 lignes succès</td></tr>
+</tbody></table>
+<p>Relations :</p>
+<ul>
+<li>un membre peut avoir 0..N postes, versements, sorties et prêts ;</li>
+<li>un exercice contient 0..N versements, sorties, prêts et remboursements ;</li>
+<li>un prêt peut avoir 0..N remboursements ;</li>
+<li>toutes les FK sont <code>RESTRICT</code>/<code>NO ACTION</code>, aucune cascade destructive ;</li>
+<li><code>exercice_id</code> est nullable sur quatre tables en DB (V13), alors que <code>Versement</code>, <code>Sortie</code>, <code>Pret</code> et <code>Remboursement</code> le déclarent <code>nullable=false</code> côté entités ; la contrainte d’unicité de l’exercice en cours existe en DB mais n’est pas mappée dans l’entité <code>Exercice</code> ;</li>
+<li><code>liste_creatiers</code> est NULL pour 37 prêts sur 37.</li>
+</ul>
+<h3 id="6-3-migrations-flyway-v1-v20">6.3 Migrations Flyway V1→V20</h3>
+<table><thead><tr><th>Version</th><th>Objectif</th><th>État constaté</th></tr></thead><tbody>
+<tr><td>V1</td><td>schéma initial membres/postes/paramètres</td><td>Cohérent</td></tr>
+<tr><td>V2</td><td>mot de passe membres</td><td>Présent</td></tr>
+<tr><td>V3</td><td>statuts compte/inscription</td><td>Présents</td></tr>
+<tr><td>V4</td><td>versements + caisse inscriptions</td><td>Présents</td></tr>
+<tr><td>V5</td><td>solidarité et dettes</td><td>Présents</td></tr>
+<tr><td>V6</td><td>épargne et caisse épargnes</td><td>Présents</td></tr>
+<tr><td>V7</td><td>état membre</td><td>Présent</td></tr>
+<tr><td>V8</td><td>sorties et paramètres aides</td><td>Présents ; aucune table <code>aides</code> créée malgré l’intitulé</td></tr>
+<tr><td>V9</td><td>durée prêt et table <code>prets</code></td><td>Présents</td></tr>
+<tr><td>V10</td><td>remboursements + dette</td><td>Présents</td></tr>
+<tr><td>V11</td><td>date remboursement prêt</td><td>Présente</td></tr>
+<tr><td>V12</td><td>exercices + unicité</td><td>Présent</td></tr>
+<tr><td>V13</td><td><code>exercice_id</code> sur 4 tables</td><td>Présent, 9 FK</td></tr>
+<tr><td>V14</td><td><code>liste_creatiers</code> JSON</td><td>Présente</td></tr>
+<tr><td>V15</td><td>paramètres renflouement</td><td>Présents avec valeurs par défaut</td></tr>
+<tr><td>V16</td><td>59 membres, exercice 2026, 4 postes, dettes importées</td><td>Compatible avec 60 membres finaux</td></tr>
+<tr><td>V17</td><td>épargnes importées</td><td>Écrasées ensuite par V19/V20</td></tr>
+<tr><td>V18</td><td>1 membre supplémentaire</td><td>60 membres au total</td></tr>
+<tr><td>V19</td><td>intérêts, 37 prêts, dettes</td><td>Cohérent avec 37 prêts</td></tr>
+<tr><td>V20</td><td>correction intérêts cumulés et caisse</td><td>Caisse épargnes cohérente avec somme des épargnes</td></tr>
+</tbody></table>
+<p><code>flyway_schema_history</code> contient 20 lignes contiguës, toutes <code>success=1</code>, exécutées le 25/11/2026. Les checksums locaux recalculés correspondent aux checksums stockés. Aucune migration n’a été lancée pendant cet audit.</p>
+<h3 id="6-4-comptages-et-agrégats-réels">6.4 Comptages et agrégats réels</h3>
+<table><thead><tr><th>Table</th><th>Lignes</th></tr></thead><tbody>
+<tr><td><code>membres</code></td><td>60</td></tr>
+<tr><td><code>postes</code></td><td>4</td></tr>
+<tr><td><code>exercices</code></td><td>1</td></tr>
+<tr><td><code>parametres_generaux</code></td><td>1</td></tr>
+<tr><td><code>parametres_aides</code></td><td>3</td></tr>
+<tr><td><code>prets</code></td><td>37</td></tr>
+<tr><td><code>versements</code></td><td>0</td></tr>
+<tr><td><code>sorties</code></td><td>0</td></tr>
+<tr><td><code>remboursements</code></td><td>0</td></tr>
+<tr><td><code>flyway_schema_history</code></td><td>20</td></tr>
+</tbody></table>
+<table><thead><tr><th>Agrégat</th><th>Valeur</th></tr></thead><tbody>
+<tr><td>Caisse épargnes</td><td>19 186 064 FCFA</td></tr>
+<tr><td>Somme des épargnes membres</td><td>19 186 064 FCFA</td></tr>
+<tr><td>Dette totale membres</td><td>44 520 000 FCFA</td></tr>
+<tr><td>Somme des prêts / à rembourser</td><td>44 520 000 FCFA</td></tr>
+<tr><td>Dette solidarité agrégée</td><td>6 632 500 FCFA</td></tr>
+<tr><td>Caisse inscriptions</td><td>0 FCFA</td></tr>
+<tr><td>Caisse solidarités</td><td>0 FCFA</td></tr>
+<tr><td>Membres <code>inscription_payee=1</code></td><td>60</td></tr>
+<tr><td>Membres <code>solidarite_payee=1</code></td><td>24</td></tr>
+<tr><td>Membres avec dette solidarité &gt; 0</td><td>36</td></tr>
+<tr><td>Membres avec dette globale &gt; 0</td><td>13</td></tr>
+<tr><td>Membres avec <code>compte_verifie=1</code></td><td>0</td></tr>
+<tr><td>Prêts <code>non rembourse</code></td><td>37</td></tr>
+<tr><td>Prêts échus à la date DB courante</td><td>37</td></tr>
+<tr><td>Prêts avec <code>liste_creatiers</code> renseigné</td><td>0</td></tr>
+<tr><td>Prêts 2025 rattachés à l’exercice 2026</td><td>5</td></tr>
+</tbody></table>
+<h3 id="6-5-opérations-de-lecture-et-d-écriture-par-module">6.5 Opérations de lecture et d’écriture par module</h3>
+<table><thead><tr><th>Module</th><th>Lectures réelles</th><th>Écritures backend prévues</th><th>Écritures observées pendant l’audit</th></tr></thead><tbody>
+<tr><td>Auth</td><td><code>/api/membres</code>, <code>/api/postes</code> via contrôleur</td><td>Aucune écriture de token/session</td><td>Aucune</td></tr>
+<tr><td>Dashboard</td><td>membres, paramètres, exercice, aides, prêts, versements</td><td>Aucune</td><td>Aucune</td></tr>
+<tr><td>Membres</td><td><code>/api/membres</code>, <code>/{id}</code></td><td>POST, PUT</td><td>Aucune</td></tr>
+<tr><td>Inscriptions</td><td>paramètres, versements</td><td>POST versement + acceptation</td><td>Aucune</td></tr>
+<tr><td>Solidarité</td><td>versements, paramètres</td><td>POST versement</td><td>Aucune</td></tr>
+<tr><td>Épargne</td><td>versements, sorties, membres</td><td>POST versement, POST sortie</td><td>Aucune</td></tr>
+<tr><td>Prêts</td><td>prêts, éligibilité, membres</td><td>POST sortie, création prêt, pénalité</td><td>Aucune</td></tr>
+<tr><td>Remboursements</td><td>remboursements, prêts</td><td>POST création, validation, refus</td><td>Aucune</td></tr>
+<tr><td>Assistances</td><td>aides, sorties, éligibilité</td><td>POST demande-aide, validations</td><td>Aucune</td></tr>
+<tr><td>Exercices</td><td>exercices</td><td>POST ouvrir, clôturer</td><td>Aucune</td></tr>
+<tr><td>Paramètres</td><td>paramètres</td><td>PUT</td><td>Aucune</td></tr>
+<tr><td>Chatbot</td><td>aucun endpoint backend</td><td>Aucune</td><td>Aucune</td></tr>
+</tbody></table>
+<p>La lecture seule est donc respectée : les opérations d’écriture listées sont celles du code, pas des actions réalisées.</p>
+<h3 id="6-6-cohérence-frontend-backend-base">6.6 Cohérence frontend / backend / base</h3>
+<table><thead><tr><th>Vérification</th><th>Résultat</th></tr></thead><tbody>
+<tr><td><code>USE_REAL_WEB_BACKEND</code> et endpoints actifs</td><td>Cohérents avec les endpoints exposés</td></tr>
+<tr><td>Noms de champs frontend vs backend</td><td>Adaptateur <code>webBackendData.ts</code> nécessaire et présent</td></tr>
+<tr><td>Valeurs monétaires</td><td>Cohérentes pour les champs réels, sauf fallbacks frontend divergents</td></tr>
+<tr><td><code>currentSession</code></td><td>Forcé à <code>null</code> alors que le rapport en dépend fortement</td></tr>
+<tr><td>Comptes membres</td><td>Reconstruits côté client depuis <code>membres</code>, pas depuis <code>/api/accounts/*</code></td></tr>
+<tr><td>Transactions</td><td><code>sessionId: null</code>, direction imposée par le type de table</td></tr>
+<tr><td>Historique membre</td><td>Intérêt codé en dur à 3 % du patrimoine (<code>MemberHistoryScreen.tsx:796-823</code>)</td></tr>
+<tr><td>Configurations</td><td>Deux champs envoyés par l’UI n’existent pas dans le backend</td></tr>
+<tr><td>Assistance</td><td>Front bloqué par une session absente du backend</td></tr>
+<tr><td>Prêts</td><td>Correction du montant négatif effective dans <code>LoansScreen</code> seulement ; <code>RepaymentsScreen</code> non corrigé ; validation backend sur dette agrégée toujours présente</td></tr>
+</tbody></table>
+<h3 id="6-7-données-statiques-fictives-ou-simulées">6.7 Données statiques, fictives ou simulées</h3>
+<table><thead><tr><th>Élément</th><th>Constat</th></tr></thead><tbody>
+<tr><td>Mode mock global</td><td>Désactivé (<code>IS_MOCK_MODE = false</code>)</td></tr>
+<tr><td>Ancien backend</td><td>Contient un <code>members.json</code> et une configuration distincte, mais n’est pas appelé</td></tr>
+<tr><td>Données importées</td><td>V16–V20 injectent des membres, épargnes, intérêts et prêts dans la base réelle</td></tr>
+<tr><td>Traçabilité</td><td>Aucune ligne dans <code>versements</code>, <code>sorties</code>, <code>remboursements</code> malgré les montants injectés</td></tr>
+<tr><td>Chatbot</td><td>Base de connaissances textuelle avec exemples chiffrés fixes</td></tr>
+<tr><td>Planifications</td><td>Neutralisées</td></tr>
+<tr><td>Notifications</td><td>Neutralisées</td></tr>
+<tr><td>PIN</td><td>Neutralisé ; hook résiduel stockerait le PIN en clair si utilisé</td></tr>
+<tr><td>Sessions/renflouement</td><td>Données vides et erreurs « indisponible » ; dettes de renflouement recalculées automatiquement à l’ouverture d’exercice sans table dédiée</td></tr>
+</tbody></table>
+<h3 id="6-8-validation-intégrité-sécurité-et-gestion-des-erreurs">6.8 Validation, intégrité, sécurité et gestion des erreurs</h3>
+<ol>
+<li><strong>Contraintes positives</strong> : CHECK sur dettes/épargne/état, unicité email, unicité exercice en cours, <code>ddl-auto=validate</code>, montants en <code>DECIMAL</code>, <code>BigDecimal</code> côté backend. Le <code>CHECK</code> V10 sur <code>remboursements.statut</code> contredit toutefois l’écriture de <code>refuse_tr</code> par <code>RemboursementService</code>.</li>
+<li><strong>Contraintes absentes</strong> : pas de CHECK sur taux, pénalité, facteur, durée, montants de renflouement, <code>date_echeance &gt; date_pret</code> ; pas d’unicité empêchant des doublons d’activité.</li>
+<li><strong>Défauts divergents</strong> : entités JPA avec <code>etat='a jour'</code> et <code>detteSolidarite=0</code> alors que la DB utilise <code>non a jour</code> et 150 000 ; <code>exercice_id</code> nullable en DB mais <code>nullable=false</code> dans quatre entités ; contrainte d’unicité de l’exercice non mappée.</li>
+<li><strong>Erreurs frontend</strong> : intercepteur Axios sanitisant les messages, toast unique, 5xx journalisés en console ; 401 géré comme identifiants incorrects sur login.</li>
+<li><strong>Erreurs backend</strong> : <code>IllegalArgumentException</code>/<code>IllegalStateException</code> pour les règles métier ; aucun <code>@ControllerAdvice</code>/<code>@ExceptionHandler</code> trouvé : réponses hétérogènes (texte brut, <code>LoginResponse</code>, <code>EligibilityResponse</code>, corps vide) ; statuts 404/405 observés sur les endpoints absents.</li>
+<li><strong>Sécurité</strong> : <code>permitAll</code>, CSRF désactivé, CORS <code>*</code>, aucun token, aucun rate limiting identifiable, emails écrits dans des logs applicatifs selon le code inspecté ; <code>PasswordService</code> accepte une comparaison en texte brut pour les valeurs non bcrypt et la création d’un membre journalise un mot de passe initial codé en dur (valeur non reproduite).</li>
+<li><strong>Horloge</strong> : endpoints <code>/api/simulation/horloge</code> permettent de définir/réinitialiser l’horloge utilisée par certaines règles ; cela peut être utile aux tests mais est exposé sans contrôle d’accès.</li>
+<li><strong>Tests</strong> : 16 <code>@Test</code> sont déclarés dans <code>ApiApplicationTests</code>, non exécutés pendant cet audit ; la configuration de test utilise H2 avec Flyway désactivé et <code>ddl-auto=create-drop</code>, donc les <code>CHECK</code>, FK et contraintes générées ne sont pas exercés.</li>
+<li><strong>Contrat d’API</strong> : 61 opérations documentées dans <code>/v3/api-docs</code> ; les endpoints de validation des sorties (<code>accepter-sg</code>, <code>accepter-tr</code>, <code>confirmer-membre</code>, etc.) existent côté backend, mais aucun appel n’a été trouvé dans les fichiers frontend consultés.</li>
+</ol>
+<hr/>
+<h2 id="7-bilan-des-manquements-par-rapport-au-rapport-de-référence">7. Bilan des manquements par rapport au rapport de référence</h2>
+<h3 id="7-1-catégories-appliquées">7.1 Catégories appliquées</h3>
+<table><thead><tr><th>Catégorie</th><th>Définition</th></tr></thead><tbody>
+<tr><td>A — Fonctionnalité totalement absente</td><td>Aucune implémentation réelle correspondante</td></tr>
+<tr><td>B — Partiellement implémentée</td><td>Une partie de la chaîne existe</td></tr>
+<tr><td>C — Implémentée mais non fonctionnelle</td><td>Le code existe mais l’utilisateur ne peut pas aboutir</td></tr>
+<tr><td>D — Fonctionnelle mais différente</td><td>Le comportement réel diffère de la spécification déclarée</td></tr>
+<tr><td>E — Déclarée et effectivement opérationnelle</td><td>Conforme sur le plan fonctionnel, avec preuve</td></tr>
+<tr><td>F — Impossible à vérifier</td><td>Authentification manuelle, secret, environnement de production ou écriture interdite</td></tr>
+</tbody></table>
+<h3 id="7-2-matrice-bf-01-bf-24">7.2 Matrice BF-01 → BF-24</h3>
+<table><thead><tr><th>Besoin</th><th>Déclaration courte</th><th>Catégorie</th><th>Constat et impact</th></tr></thead><tbody>
+<tr><td>BF-01</td><td>Auth SG sécurisée</td><td>B</td><td>Login réel sans token/RBAC ; impact sécurité majeur</td></tr>
+<tr><td>BF-02</td><td>CRUD membre</td><td>B</td><td>GET/POST/PUT réels ; DELETE absent ; impact sur la gestion des comptes</td></tr>
+<tr><td>BF-03</td><td>Inscription soldée en une opération</td><td>D</td><td>Versement en attente ; impact sur la règle « sans tranche »</td></tr>
+<tr><td>BF-04</td><td>Solidarité en tranches</td><td>B</td><td>Endpoint réel, mais 0 versement historisé ; impact sur preuve de paiement</td></tr>
+<tr><td>BF-05</td><td>Créer une session</td><td>A</td><td>Aucune table/endpoint ; impact sur agapè et intérêts</td></tr>
+<tr><td>BF-06</td><td>Créer/clôturer exercice</td><td>B</td><td>Endpoints réels ; clôture non vérifiée en écriture ; report non démontré</td></tr>
+<tr><td>BF-07</td><td>Emprunt 97 % après éligibilité</td><td>B/D</td><td>Prêt réel, mais redistribution à la session absente ; impact sur règle financière</td></tr>
+<tr><td>BF-08</td><td>Remboursement partiel/total</td><td>B</td><td>Création backend + validation distincte ; UI succès prématuré</td></tr>
+<tr><td>BF-09</td><td>Pénalité après 3 mois</td><td>B</td><td>Endpoint réel ; unité mois/sessions ambiguë dans le rapport</td></tr>
+<tr><td>BF-10</td><td>Modifier email/mot de passe/PIN</td><td>B</td><td>Mot de passe réel ; email/PIN neutralisés</td></tr>
+<tr><td>BF-11</td><td>Paiement renflouement</td><td>A</td><td>Calcul simplifié automatique à l’ouverture ; aucun paiement enregistrable ; impact majeur sur la clôture</td></tr>
+<tr><td>BF-12</td><td>Assistance éligible</td><td>C</td><td>Backend présent mais front bloqué par session nulle</td></tr>
+<tr><td>BF-13</td><td>Dépôt/retrait épargne</td><td>B</td><td>Backend présent ; désynchronisation UI sur retrait</td></tr>
+<tr><td>BF-14</td><td>Bilan global/exercice/session</td><td>A</td><td>Aucun endpoint bilan ; export neutralisé</td></tr>
+<tr><td>BF-15</td><td>Paramètres globaux</td><td>B</td><td>Champs réels partiels ; agapè/seuil ignorés</td></tr>
+<tr><td>BF-16</td><td>Assistant IA</td><td>B/D</td><td>Client direct au lieu du proxy ; clé côté client</td></tr>
+<tr><td>BF-17</td><td>Auth Président/Trésorier</td><td>B</td><td>Login administration réel, sans sécurité déclarée</td></tr>
+<tr><td>BF-18</td><td>Dashboard lecture seule</td><td>B/D</td><td>UI seulement, pas de contrôle serveur</td></tr>
+<tr><td>BF-19</td><td>Membre auth + PIN</td><td>B</td><td>Login réel ; PIN désactivé</td></tr>
+<tr><td>BF-20</td><td>Solde épargne + historique</td><td>B</td><td>Agrégats réels ; historique vide</td></tr>
+<tr><td>BF-21</td><td>États des dettes</td><td>B</td><td>Dette globale et solidarité ; parts de renflouement ajoutées à l’ouverture, module de paiement absent</td></tr>
+<tr><td>BF-22</td><td>Historique transactions</td><td>B</td><td>Mapping depuis tables vides ; reconstruction partielle</td></tr>
+<tr><td>BF-23</td><td>Modifier profil membre</td><td>B</td><td>Identique BF-10</td></tr>
+<tr><td>BF-24</td><td>Assistant IA membre</td><td>B/D</td><td>Identique BF-16</td></tr>
+</tbody></table>
+<h3 id="7-3-règles-4-3-1-4-3-5">7.3 Règles 4.3.1 → 4.3.5</h3>
+<table><thead><tr><th>Règle</th><th>Déclaration</th><th>Réalité</th><th>Catégorie</th></tr></thead><tbody>
+<tr><td>4.3.1 <code>calculateAndAssignRenfoulementForExercice()</code></td><td>Calcul fin d’exercice, arrondi 25 FCFA, transactions typées</td><td>Calcul simplifié à l’ouverture, ajouté aux dettes ; aucun endpoint/table, pas d’arrondi 25 FCFA ni de transactions typées</td><td>A</td></tr>
+<tr><td>4.3.2 Paiement renflouement et ventilation</td><td>Transactions parent/enfants, décrement dette</td><td>Aucun paiement enregistrable ; module frontend neutralisé</td><td>A</td></tr>
+<tr><td>4.3.3 Intérêts par session et redistribution</td><td>Accumulation puis redistribution à clôture session</td><td>Intérêts déduits à l’octroi du prêt ; pas de session</td><td>D</td></tr>
+<tr><td>4.3.4 (règle de statut déduite du rapport)</td><td>En règle / insolvable / inactif</td><td><code>etat</code> calculé sur <code>dette_solidarite</code> avec seuil 250 000 ; cohérent avec les données</td><td>B</td></tr>
+<tr><td>4.3.5 Chatbot proxy Gemini</td><td>Clé côté backend, contexte financier</td><td>Clé côté client, proxy absent</td><td>D</td></tr>
+</tbody></table>
+<h3 id="7-4-scénarios-t01-t12">7.4 Scénarios T01 → T12</h3>
+<p>Le rapport présente 12 scénarios (<code>/tmp/opencode/output_15.txt:2260-2317</code>) et affirme 42 scénarios + couverture 100 % (<code>:2712-2713</code>). Les constats sont :</p>
+<table><thead><tr><th>Scénario</th><th>Objet déclaré</th><th>Constat d’audit</th></tr></thead><tbody>
+<tr><td>T01</td><td>Connexion SG</td><td>Partiel : login sans token</td></tr>
+<tr><td>T02</td><td>Création membre</td><td>Partiel : POST réel, suppression absente</td></tr>
+<tr><td>T03</td><td>Inscription</td><td>Différent : versement en attente</td></tr>
+<tr><td>T04</td><td>Solidarité</td><td>Partiel : endpoint réel, historique vide</td></tr>
+<tr><td>T05</td><td>Session/intérêts</td><td>Absent : sessions inexistantes</td></tr>
+<tr><td>T06</td><td>Solidarité &gt; 6 mois</td><td>Le rapport lui-même marque « echec » ; ambiguïté mois/sessions</td></tr>
+<tr><td>T07</td><td>Emprunt</td><td>Partiel : prêts réels, redistribution absente</td></tr>
+<tr><td>T08</td><td>Remboursement</td><td>Partiel : validation distincte, UI prématurée</td></tr>
+<tr><td>T09</td><td>Rôles/lecture seule</td><td>Partiel : UI seulement</td></tr>
+<tr><td>T10</td><td>Renflouement</td><td>Absent</td></tr>
+<tr><td>T11</td><td>Exercice</td><td>Partiel : endpoints réels, clôture non vérifiée</td></tr>
+<tr><td>T12</td><td>Assistant IA</td><td>Partiel/différent : client direct, non vérifié</td></tr>
+</tbody></table>
+<p>Aucun journal d’exécution de ces scénarios, aucun test Mockito/Testcontainers correspondant et aucun script de génération des 58 membres synthétiques annoncés n’a été identifié dans le dossier.</p>
+<h3 id="7-5-contradictions-internes-du-rapport">7.5 Contradictions internes du rapport</h3>
+<table><thead><tr><th>Contradiction</th><th>Citations</th><th>Impact sur le futur cahier des charges</th></tr></thead><tbody>
+<tr><td>Renflouement « après chaque sortie » vs « fin d’exercice »</td><td><code>:116-117</code> vs <code>:479-481</code>, <code>:2840-2841</code></td><td>Arbitrer la règle officielle</td></tr>
+<tr><td>Django vs Spring Boot pour la version 2</td><td><code>:537-543</code> vs <code>:322-324</code>, <code>:2201-2202</code></td><td>Clarifier l’historique technologique</td></tr>
+<tr><td>12 scénarios vs 42 scénarios / 100 %</td><td><code>:2260-2317</code> vs <code>:2712-2713</code></td><td>Ne pas reprendre la couverture annoncée comme preuve</td></tr>
+<tr><td>Inscription soldée vs workflow de paiement</td><td><code>:445-449</code>, <code>:2835-2836</code> vs <code>:776-777</code>, <code>:957-983</code></td><td>Choisir un modèle unique</td></tr>
+<tr><td>Solvable après inscription vs solidarité + renflouement</td><td><code>:1870-1871</code> vs <code>:526</code>, <code>:1244-1246</code></td><td>Clarifier la machine à états</td></tr>
+<tr><td>Session mensuelle vs +24 h</td><td><code>:411-414</code> vs <code>:1045-1047</code>, <code>:1531-1534</code></td><td>Définir la durée et la récurrence</td></tr>
+<tr><td>Pénalité 3 mois / 3 sessions / &gt;3 sessions</td><td><code>:476-477</code>, <code>:2281-2283</code>, <code>:2109-2112</code></td><td>Harmoniser l’unité et le seuil</td></tr>
+<tr><td>Déploiement « en cours » vs « effectif »</td><td><code>:576-577</code>, <code>:2513-2549</code>, <code>:2715-2716</code></td><td>Vérifier l’état réel avant planification</td></tr>
+<tr><td>Notification automatique vs push non connecté</td><td><code>:2128-2130</code> vs <code>:2615-2618</code></td><td>Choisir le canal de notification</td></tr>
+<tr><td>Proxy Gemini vs clé côté client (conflit avec le code)</td><td><code>:2175-2177</code></td><td>Correction de sécurité indispensable</td></tr>
+</tbody></table>
+<h3 id="7-6-synthèse-des-impacts">7.6 Synthèse des impacts</h3>
+<ol>
+<li>Les écarts de sécurité sont les plus critiques : toute opération est exposée sans authentification effective.</li>
+<li>Les écarts de périmètre (sessions, renflouement, bilans) rendent le rapport inutilisable tel quel comme cahier des charges.</li>
+<li>Les écarts de données (0 transaction) empêchent la vérification des règles financières à partir de l’historique.</li>
+<li>Les écarts d’interface (assistance bloquée, retrait annoncé trop tôt, paramètres ignorés) dégradent la confiance utilisateur.</li>
+<li>Les contradictions documentaires doivent être arbitrées avant toute rédaction du nouveau cahier des charges.</li>
+</ol>
+<hr/>
+<h2 id="8-analyse-des-comptes-fictifs-et-des-données-de-démonstration">8. Analyse des comptes fictifs et des données de démonstration</h2>
+<h3 id="8-1-ce-qui-est-réellement-constaté">8.1 Ce qui est réellement constaté</h3>
+<table><thead><tr><th>Élément</th><th>Constat</th></tr></thead><tbody>
+<tr><td>Base réelle</td><td>60 membres aux profils variés, 4 postes, 37 prêts ; aucun motif générique <code>test</code>, <code>demo</code>, <code>example</code>, <code>fictif</code>, <code>mock</code>, <code>sample</code>, <code>xxx</code>, <code>toto</code> détecté dans les emails ou noms</td></tr>
+<tr><td>Téléphones</td><td>Longueur uniforme à 9 caractères, 4 préfixes à 2 chiffres ; aucun préfixe générique détecté</td></tr>
+<tr><td>Mots de passe</td><td>60 hachages bcrypt pour les membres, 4 pour les postes ; <strong>un seul hash distinct dans chaque groupe</strong> ; valeur non reproduite</td></tr>
+<tr><td>Vérification compte</td><td><code>compte_verifie = 0</code> pour 60 membres sur 60</td></tr>
+<tr><td>Photos</td><td>Aucune photo renseignée</td></tr>
+<tr><td>Origine des données</td><td>Commentaires des migrations V16–V20 indiquant un import de tableur ; dates de création toutes identiques (horodatage de seed)</td></tr>
+<tr><td>Ancien backend</td><td>Contient un <code>members.json</code> et une configuration distincte, non utilisée par le frontend actuel</td></tr>
+<tr><td>Données de démonstration du rapport</td><td>58 membres synthétiques, 12 emprunts, 3 exercices annoncés ; aucun script correspondant identifié dans le dossier</td></tr>
+</tbody></table>
+<h3 id="8-2-utilisation-et-risques">8.2 Utilisation et risques</h3>
+<ol>
+<li>Les profils présents ne sont pas des comptes fictifs génériques identifiables : ce sont des données importées présentées comme réelles.</li>
+<li>Le hash partagé constitue toutefois une forme de compte de démonstration déguisé : tous les membres et tous les postes partagent un même secret connu, documenté en clair dans un commentaire de migration (valeur non reproduite).</li>
+<li><code>PasswordService</code> contient encore une comparaison en clair pour les mots de passe non bcrypt ; aucun cas de ce type n’existe dans la base actuelle, mais le risque demeure si une valeur est importée autrement. La création d’un membre journalise par ailleurs un mot de passe initial codé en dur en clair (valeur non reproduite).</li>
+<li>L’ancien backend et sa sauvegarde peuvent créer une confusion : ils reposent sur une autre base, un autre modèle de données et des secrets en clair dans un README (non reproduits).</li>
+<li>Aucun compte n’a été supprimé, modifié ou désactivé pendant cet audit.</li>
+</ol>
+<h3 id="8-3-recommandation-argumentée">8.3 Recommandation argumentée</h3>
+<table><thead><tr><th>Action</th><th>Recommandation</th><th>Justification</th></tr></thead><tbody>
+<tr><td>Maintenir les 60 comptes réels</td><td>Oui, provisoirement</td><td>Ce sont les seules données de production présentes ; aucune preuve qu’ils soient fictifs</td></tr>
+<tr><td>Supprimer les comptes</td><td>Non, sans validation propriétaire</td><td>Risque de perte définitive de données réelles ; interdiction explicite dans le périmètre d’audit</td></tr>
+<tr><td>Hash partagé</td><td>Remplacer avant toute mise en production</td><td>Risque critique : une seule valeur connue donne accès à tous les comptes si l’authentification est sécurisée</td></tr>
+<tr><td>Comptes de test</td><td>Créer dans une base isolée, jamais dans <code>mutuelle_db_reelle</code></td><td>Séparationentre démonstration et données réelles</td></tr>
+<tr><td>Ancien backend / sauvegarde</td><td>Isoler et étiqueter clairement comme historique</td><td>Évite confusion et exposition de secrets</td></tr>
+<tr><td><code>compte_verifie</code></td><td>Définir une procédure de vérification avant production</td><td>0/60 comptes vérifiés</td></tr>
+</tbody></table>
+<hr/>
+<h2 id="9-perspectives-d-amélioration">9. Perspectives d’amélioration</h2>
+<p>Les propositions sont classées de la plus pertinente et réalisable à la moins prioritaire. Chaque ligne est justifiée par un constat d’audit.</p>
+<table><thead><tr><th>#</th><th>Proposition</th><th>Pertinence fonctionnelle</th><th>Faisabilité technique</th><th>Effort estimé</th><th>Impact attendu</th><th>Priorité</th><th>Justification d’audit</th></tr></thead><tbody>
+<tr><td>1</td><td>Sécuriser l’API : JWT ou sessions serveur, RBAC réel par poste, HTTPS, CORS restrictif, CSRF adapté</td><td>Critique</td><td>Élevée</td><td>M</td><td>critique</td><td><strong>P0</strong></td><td><code>permitAll</code>, CORS <code>*</code>, aucun token, aucune autorisation ; <code>PasswordService</code> accepte le texte brut et le mot de passe initial est journalisé</td></tr>
+<tr><td>2</td><td>Établir un contrat unique frontend/backend et supprimer les endpoints legacy morts</td><td>Critique</td><td>Élevée</td><td>M</td><td>fort</td><td><strong>P0</strong></td><td><code>API_ENDPOINTS</code> contient 9 chemins inexistants ; services actifs utilisent <code>WEB_ENDPOINTS</code></td></tr>
+<tr><td>3</td><td>Restaurer la traçabilité transactionnelle avant toute nouvelle règle financière</td><td>Critique</td><td>Moyenne</td><td>L</td><td>critique</td><td><strong>P0</strong></td><td>0 versement, 0 sortie, 0 remboursement malgré 19,2 M épargne et 44,5 M prêts</td></tr>
+<tr><td>4</td><td>Corriger le workflow assistance : supprimer la garde session ou implémenter les sessions ; corriger <code>Number(UUID)</code></td><td>Critique</td><td>Élevée</td><td>S</td><td>fort</td><td><strong>P0</strong></td><td>Blocage à <code>AssistanceScreen.tsx:377-380</code>, conversions UUID à <code>:408-413</code></td></tr>
+<tr><td>5</td><td>Aligner l’inscription et les versements : une seule règle, un seul statut, anti-double-saisie backend</td><td>Forte</td><td>Élevée</td><td>M</td><td>fort</td><td><strong>P1</strong></td><td>Rapport « soldée immédiatement » vs versement en attente</td></tr>
+<tr><td>6</td><td>Corriger le workflow de remboursement : validation par prêt, statut réel et refus compatible avec la base</td><td>Forte</td><td>Élevée</td><td>M</td><td>fort</td><td><strong>P1</strong></td><td>Backend valide sur dette globale ; UI annonce succès avant <code>valide_tr</code> ; <code>refuse_tr</code> contradictoire avec le <code>CHECK</code> V10 ; <code>RepaymentsScreen</code> non corrigé</td></tr>
+<tr><td>7</td><td>Décider du sort des sessions/agapè : implémenter ou retirer formellement du périmètre</td><td>Forte</td><td>Moyenne</td><td>L</td><td>fort</td><td><strong>P1</strong></td><td>Absentes du schéma ; bloquent assistance et redistribution</td></tr>
+<tr><td>8</td><td>Compléter le renflouement déclaré ou retirer les règles 4.3.1/4.3.2 du cahier des charges</td><td>Forte</td><td>Moyenne</td><td>L</td><td>fort</td><td><strong>P1</strong></td><td>Seul un calcul simplifié à l’ouverture existe ; aucun endpoint, table, arrondi 25 FCFA ni suivi de paiement</td></tr>
+<tr><td>9</td><td>Créer les bilans et l’export PDF côté backend</td><td>Forte</td><td>Élevée</td><td>M</td><td>moyen</td><td><strong>P1</strong></td><td><code>/api/bilan/*</code> 404 ; <code>pdfGenerator</code> neutralisé</td></tr>
+<tr><td>10</td><td>Harmoniser les paramètres : ajouter les colonnes réelles ou supprimer les champs fictifs de l’UI</td><td>Moyenne</td><td>Élevée</td><td>S</td><td>moyen</td><td><strong>P1</strong></td><td>Agapè et seuil de sessions envoyés puis ignorés</td></tr>
+<tr><td>11</td><td>Déplacer la clé Gemini derrière un proxy backend</td><td>Forte</td><td>Élevée</td><td>S</td><td>fort</td><td><strong>P1</strong></td><td>Clé lue côté client et codée dans <code>eas.json</code></td></tr>
+<tr><td>12</td><td>Remplacer le hash partagé et vérifier les comptes</td><td>Critique</td><td>Élevée</td><td>S</td><td>critique</td><td><strong>P1</strong></td><td>Hash unique partagé ; <code>compte_verifie=0</code> pour 60/60</td></tr>
+<tr><td>13</td><td>Corriger la reconstruction du contexte côté frontend</td><td>Moyenne</td><td>Élevée</td><td>M</td><td>moyen</td><td><strong>P2</strong></td><td>Valeurs neutres et fallbacks divergents</td></tr>
+<tr><td>14</td><td>Exécuter et renforcer les tests automatisés sur les règles métier et les contraintes DB</td><td>Forte</td><td>Moyenne</td><td>L</td><td>fort</td><td><strong>P2</strong></td><td>16 <code>@Test</code> déclarés mais non exécutés ; H2 sans Flyway, <code>CHECK</code>/FK non exercés ; aucun script <code>test</code> frontend</td></tr>
+<tr><td>15</td><td>Clarifier et corriger l’historique membre</td><td>Moyenne</td><td>Élevée</td><td>S</td><td>moyen</td><td><strong>P2</strong></td><td>Intérêt codé en dur à 3 % ; obligations non soustraites</td></tr>
+<tr><td>16</td><td>Documenter les statuts, machines à états et contraintes réelles</td><td>Moyenne</td><td>Élevée</td><td>S</td><td>moyen</td><td><strong>P2</strong></td><td>Statuts backend/frontend divergents ; <code>exercice_id</code> nullable en DB mais obligatoire dans les entités ; unicité exercice non mappée</td></tr>
+<tr><td>17</td><td>Neutraliser ou implémenter explicitement PIN, push et planifications</td><td>Moyenne</td><td>Élevée</td><td>M</td><td>moyen</td><td><strong>P2</strong></td><td>Services neutralisés mais écrans encore accessibles</td></tr>
+<tr><td>18</td><td>Contrôler la simulation d’horloge et les endpoints de diagnostic</td><td>Moyenne</td><td>Élevée</td><td>S</td><td>fort</td><td><strong>P2</strong></td><td><code>/api/simulation/horloge</code> exposé sans contrôle</td></tr>
+<tr><td>19</td><td>Améliorer la robustesse du tableau de bord au chargement</td><td>Moyenne</td><td>Élevée</td><td>S</td><td>moyen</td><td><strong>P2</strong></td><td>Valeurs 0 observées avant rechargement complet</td></tr>
+<tr><td>20</td><td>Internationalisation, Mobile Money, IA prédictive, interface web</td><td>Faible à moyen</td><td>Moyenne</td><td>XL</td><td>variable</td><td><strong>P3</strong></td><td>Déclarés comme perspectives dans le rapport, non présents ; à traiter après socle</td></tr>
+</tbody></table>
+<p>Effort : S = quelques jours, M = quelques semaines, L = un à deux mois, XL = au-delà d’un trimestre. Ces estimations sont indicatives et fondées sur la complexité observée, pas sur une planification de chantier.</p>
+<hr/>
+<h2 id="10-analyse-comparative-finale-déclaré-implémenté-fonctionnel">10. Analyse comparative finale : déclaré, implémenté, fonctionnel</h2>
+<p>Légende : <strong>Oui</strong>, <strong>Partiellement</strong>, <strong>Non</strong>, <strong>Non vérifié</strong>.</p>
+<table><thead><tr><th>Fonctionnalité</th><th>Déclarée dans le rapport</th><th>Implémentée dans le code</th><th>Fonctionnelle en pratique</th><th>Écart ou observation</th></tr></thead><tbody>
+<tr><td>Authentification sécurisée JWT/RBAC</td><td>Oui</td><td>Partiellement</td><td>Partiellement</td><td>Login fonctionnel ; aucun token, aucun rôle serveur</td></tr>
+<tr><td>CRUD membre complet</td><td>Oui</td><td>Partiellement</td><td>Partiellement</td><td>Pas de DELETE exposé</td></tr>
+<tr><td>Inscription soldée immédiatement</td><td>Oui</td><td>Partiellement</td><td>Partiellement</td><td>Versement créé puis accepté séparément</td></tr>
+<tr><td>Solidarité en tranches</td><td>Oui</td><td>Partiellement</td><td>Non vérifié</td><td>Endpoint réel ; 0 versement historisé</td></tr>
+<tr><td>Sessions et agapè</td><td>Oui</td><td>Non</td><td>Non</td><td>Aucune table/endpoint ; service neutralisé</td></tr>
+<tr><td>Exercice ouverture/clôture</td><td>Oui</td><td>Partiellement</td><td>Partiellement</td><td>Lecture/ouverture réelles ; clôture non vérifiée en écriture</td></tr>
+<tr><td>Prêt 97 % avec éligibilité</td><td>Oui</td><td>Partiellement</td><td>Partiellement</td><td>Prêts réels ; redistribution 3 % différente</td></tr>
+<tr><td>Remboursement partiel/total</td><td>Oui</td><td>Partiellement</td><td>Partiellement</td><td>Création réelle ; validation distincte non reflétée dans l’UI</td></tr>
+<tr><td>Refus d’un remboursement</td><td>Oui</td><td>Partiellement</td><td>Non vérifié</td><td>Déclaré implicitement par le workflow ; écrit <code>refuse_tr</code>, contraire au <code>CHECK</code> V10 ; aucune écriture pendant l’audit</td></tr>
+<tr><td>Pénalité après retard</td><td>Oui</td><td>Partiellement</td><td>Non vérifié</td><td>Endpoint réel ; aucune écriture pendant l’audit</td></tr>
+<tr><td>Modification email/PIN</td><td>Oui</td><td>Partiellement</td><td>Non</td><td>Neutralisé en mode backend réel</td></tr>
+<tr><td>Renflouement 4.3.1 / 4.3.2</td><td>Oui</td><td>Partiellement</td><td>Partiellement</td><td>Calcul simplifié à l’ouverture d’exercice ; module déclaré absent (aucun endpoint, table, arrondi 25 FCFA, paiement)</td></tr>
+<tr><td>Assistance éligible</td><td>Oui</td><td>Partiellement</td><td>Non</td><td>Front bloqué par session nulle</td></tr>
+<tr><td>Dépôt/retrait épargne</td><td>Oui</td><td>Partiellement</td><td>Partiellement</td><td>Backend présent ; UI retrait prématurée</td></tr>
+<tr><td>Bilan global/exercice/session</td><td>Oui</td><td>Non</td><td>Non</td><td>Aucun endpoint ; export neutralisé</td></tr>
+<tr><td>Paramètres globaux</td><td>Oui</td><td>Partiellement</td><td>Partiellement</td><td>Champs agapè/seuil ignorés</td></tr>
+<tr><td>Chatbot proxy Gemini</td><td>Oui</td><td>Partiellement</td><td>Non vérifié</td><td>Client direct ; clé côté client</td></tr>
+<tr><td>Dashboard admin lecture seule</td><td>Oui</td><td>Partiellement</td><td>Partiellement</td><td>Contrôle UI uniquement</td></tr>
+<tr><td>Dashboard membre</td><td>Oui</td><td>Partiellement</td><td>Partiellement</td><td>Agrégats réels ; historique vide</td></tr>
+<tr><td>Historique transactions</td><td>Oui</td><td>Partiellement</td><td>Non</td><td>Tables de transactions vides</td></tr>
+<tr><td>Assistant IA membre</td><td>Oui</td><td>Partiellement</td><td>Non vérifié</td><td>Identique au chatbot admin</td></tr>
+<tr><td>PostgreSQL / JWT / HTTPS</td><td>Oui</td><td>Non</td><td>Non</td><td>MySQL local, <code>permitAll</code>, trafic clair</td></tr>
+<tr><td>Notifications push métier</td><td>Partiellement</td><td>Non</td><td>Non</td><td>Infrastructure frontend neutralisée</td></tr>
+<tr><td>Déploiement production EAS/Nginx</td><td>Oui</td><td>Non vérifié</td><td>Non vérifié</td><td>Aucune preuve de déploiement dans le dossier</td></tr>
+<tr><td>Tests Mockito/Testcontainers</td><td>Oui</td><td>Non</td><td>Non</td><td>Aucun test métier identifié</td></tr>
+<tr><td>Correction montant prêt négatif</td><td>Non</td><td>Partiellement</td><td>Partiellement</td><td>Non déclaré dans le rapport ; corrigé dans <code>LoansScreen</code> ; <code>RepaymentsScreen</code> conserve le calcul <code>montant prêt − borrowAmount</code></td></tr>
+<tr><td>Mode mock désactivé</td><td>Non</td><td>Oui</td><td>Oui</td><td>Non déclaré dans le rapport ; <code>USE_REAL_WEB_BACKEND = true</code> ; endpoints réels 200</td></tr>
+<tr><td>Migrations Flyway cohérentes</td><td>Non</td><td>Oui</td><td>Oui</td><td>Non déclaré dans le rapport ; 20 versions succès, checksums conformes</td></tr>
+<tr><td>Données transactionnelles réelles</td><td>Oui</td><td>Partiellement</td><td>Non</td><td>Déclaré implicitement ; tables vides, états injectés par migrations</td></tr>
+</tbody></table>
+<h3 id="10-1-principales-forces">10.1 Principales forces</h3>
+<ol>
+<li>Socle backend structuré et migré proprement.</li>
+<li>Stockage décimal des montants et règles backend utilisant <code>BigDecimal</code>.</li>
+<li>API documentée et endpoints principaux réellement accessibles.</li>
+<li>Frontend aligné sur le backend réel, sans mode mock actif.</li>
+<li>Correction du montant négatif vérifiée dans <code>LoansScreen</code> ; non appliquée à <code>RepaymentsScreen</code>.</li>
+</ol>
+<h3 id="10-2-principaux-manquements">10.2 Principaux manquements</h3>
+<ol>
+<li>Absence de sécurité effective.</li>
+<li>Absence de sessions, de module de renflouement (hors calcul simplifié d’ouverture), de bilans, d’export PDF et de PIN opérationnel.</li>
+<li>Absence d’historique transactionnel.</li>
+<li>Divergences fortes entre le rapport et le code.</li>
+<li>Neutralisations nombreuses et parfois contradictoires avec des écrans encore accessibles.</li>
+</ol>
+<h3 id="10-3-fonctionnalités-prioritaires-à-compléter">10.3 Fonctionnalités prioritaires à compléter</h3>
+<ol>
+<li>Sécurité API et rôles.</li>
+<li>Traçabilité des opérations financières.</li>
+<li>Assistance et statuts de validation.</li>
+<li>Remboursement par prêt et affichage du statut réel.</li>
+<li>Arbitrage sessions/agapè/renflouement (calcul d’ouverture à conserver ou supprimer)/bilans.</li>
+<li>Proxy Gemini et suppression des secrets côté client.</li>
+</ol>
+<h3 id="10-4-améliorations-les-plus-pertinentes-pour-la-prochaine-version">10.4 Améliorations les plus pertinentes pour la prochaine version</h3>
+<p>Les améliorations les plus pertinentes sont celles des lignes 1 à 12 du tableau de la section 9, en particulier la sécurisation de l’API, le contrat frontend/backend unique, la traçabilité transactionnelle et la correction du workflow d’assistance. Les évolutions fonctionnelles lointaines (Mobile Money, IA prédictive, i18n) ne doivent être planifiées qu’après stabilisation du socle.</p>
+<hr/>
+<h2 id="11-conclusion-générale">11. Conclusion générale</h2>
+<p>L’application actuellement présente est un système réel, démarré et connecté à une base de données réelle, mais elle ne correspond pas à la version décrite dans <code>output_15.pdf</code>. Le backend couvre correctement un noyau de gestion des membres, des prêts, des exercices et des paramètres ; le frontend consomme ce noyau et affiche des agrégats cohérents après chargement. En revanche, les modules les plus structurants du rapport — sessions, agapè, module de renflouement (hors calcul simplifié à l’ouverture), bilans, sécurité par rôle, PIN, proxy Gemini — sont absents ou neutralisés.</p>
+<p>Le principal risque n’est pas une panne visible : c’est un écart silencieux entre la spécification annoncée, le code livré et les données réelles. Une prochaine version ne peut pas être cadrée sérieusement sans arbitrer d’abord ces écarts, sans restaurer l’historique transactionnel et sans sécuriser l’API. Le présent audit fournit les éléments factuels nécessaires à cet arbitrage ; il ne recommande aucune suppression de compte ni aucune modification de la base réelle.</p>
+<hr/>
+<h2 id="12-annexes">12. Annexes</h2>
+<h3 id="annexe-a-preuves-d-audit-et-journal-d-accès">Annexe A — Preuves d’audit et journal d’accès</h3>
+<table><thead><tr><th>Preuve</th><th>Détail</th></tr></thead><tbody>
+<tr><td>Endpoints GET <code>:8080</code></td><td>200 sur <code>/api/membres</code>, <code>/api/postes</code>, <code>/api/prets</code>, <code>/api/versements</code>, <code>/api/sorties</code>, <code>/api/exercices</code>, <code>/api/exercices/en-cours</code>, <code>/api/parametres</code>, <code>/api/aides-parametres</code></td></tr>
+<tr><td>Endpoints absents</td><td>404 sur <code>/api/sessions</code>, <code>/api/renfoulements</code>, <code>/api/bilan/mutuelle/exercice/x</code>, <code>/api/accounts/mutuelle</code></td></tr>
+<tr><td>Méthode non autorisée</td><td>405 sur <code>GET /api/remboursements</code></td></tr>
+<tr><td><code>/v3/api-docs</code></td><td>200 ; 61 opérations documentées</td></tr>
+<tr><td>Navigateur CDP</td><td>Page <code>:19006</code> ; après reload, cartes administrateur cohérentes ; écran prêts sans montant négatif ; renflouement indisponible ; remboursements vides</td></tr>
+<tr><td>TypeScript</td><td><code>npx tsc --noEmit --pretty false</code> → 0 erreur</td></tr>
+<tr><td>Base</td><td><code>information_schema</code>, <code>SHOW CREATE TABLE</code>, <code>COUNT(*)</code>, agrégats uniquement ; aucune requête d’écriture</td></tr>
+<tr><td>Services</td><td>MySQL isolé <code>:3307</code>, backend isolé <code>:8081</code>, backend réel <code>:8080</code>, Expo Web <code>:19006</code>, Metro <code>:19000</code>, Chrome CDP <code>:9222</code> laissés en cours</td></tr>
+<tr><td>Audit source backend</td><td>13 contrôleurs, 9 services, 13 entités, 10 dépôts, 20 migrations ; 61 endpoints déclarés ; <code>SecurityConfig</code> en <code>permitAll</code> ; aucun <code>@ControllerAdvice</code> ; <code>refuse_tr</code> contradictoire avec le <code>CHECK</code> V10 ; 16 <code>@Test</code> sous H2 sans Flyway</td></tr>
+<tr><td>Fichiers temporaires de preuve</td><td><code>/tmp/opencode/output_15.txt</code>, <code>/tmp/opencode/api-docs.json</code>, <code>/tmp/opencode/tsc-audit-final-readonly.log</code></td></tr>
+</tbody></table>
+<h3 id="annexe-b-abréviations">Annexe B — Abréviations</h3>
+<table><thead><tr><th>Abréviation</th><th>Signification</th></tr></thead><tbody>
+<tr><td>BF</td><td>Besoin fonctionnel</td></tr>
+<tr><td>CU</td><td>Cas d’utilisation</td></tr>
+<tr><td>SG</td><td>Secrétaire Général</td></tr>
+<tr><td>TR</td><td>Trésorier</td></tr>
+<tr><td>CDP</td><td>Chrome DevTools Protocol</td></tr>
+<tr><td>RBAC</td><td>Contrôle d’accès basé sur les rôles</td></tr>
+<tr><td>JWT</td><td>JSON Web Token</td></tr>
+<tr><td>CRUD</td><td>Create, Read, Update, Delete</td></tr>
+<tr><td>DDL / DML</td><td>Data Definition Language / Data Manipulation Language</td></tr>
+</tbody></table>
+<h3 id="annexe-c-attestation-de-lecture-seule">Annexe C — Attestation de lecture seule</h3>
+<p>Le présent audit a été conduit sans modification du code source, des configurations, de la base de données, des comptes ou des fichiers existants. Aucune migration n’a été lancée. Aucun secret, mot de passe, jeton ou donnée personnelle identifiable n’a été reproduit. Aucun service temporaire n’a été arrêté. Le dossier <code>AUDIT_FONCTIONNEL_TECHNIQUE/</code> a été créé uniquement pour accueillir le livrable d’audit et sa version dérivée.</p></body></html>
