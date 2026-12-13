@@ -58,8 +58,8 @@ export const updateExerciceStatus = async (
   return mapWebExercice(raw?.exercice ?? raw);
 };
 
-export const deleteExercice = async (_id: string): Promise<void> => {
-  throw new Error(unavailableMessage);
+export const deleteExercice = async (id: string): Promise<void> => {
+  await api.delete(`/api/exercices/${encodeURIComponent(id)}`);
 };
 
 export const exerciceIdAsString = toText;

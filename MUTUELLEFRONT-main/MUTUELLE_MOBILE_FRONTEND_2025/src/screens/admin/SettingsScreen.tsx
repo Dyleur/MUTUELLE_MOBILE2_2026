@@ -73,9 +73,13 @@ export default function SettingsScreen() {
   const [registrationFee, setRegistrationFee] = useState(config?.registrationFeeAmount?.toString() || "0");
   const [interestRate, setInterestRate] = useState(config?.loanInterestRatePercent?.toString() || "0");
   const [solidarityFeeAmount, setSolidarityFeeAmount] = useState(config?.solidarityFeeAmount?.toString() || "0");
-  const [agapeAmount, setAgapeAmount] = useState(config?.agapeAmountPerMember?.toString() || "0");
   const [penaltyAmount, setPenaltyAmount] = useState(config?.loanPenaltyFixedAmount?.toString() || "0");
-  const [penaltyThreshold, setPenaltyThreshold] = useState(config?.loanPenaltySessionThreshold?.toString() || "0");
+  const [loanFactor, setLoanFactor] = useState(config?.facteurEmprunt?.toString() || "1");
+  const [loanDuration, setLoanDuration] = useState(config?.dureeMaximaleEmprunt?.toString() || "1");
+  const [monthlyRefill, setMonthlyRefill] = useState(config?.mensualiteRenflouement?.toString() || "0");
+  const [refillMonths, setRefillMonths] = useState(config?.nbMoisRenflouement?.toString() || "12");
+  const [refillComplement, setRefillComplement] = useState(config?.complementRenflouement?.toString() || "0");
+  const [refillFixed, setRefillFixed] = useState(config?.forfaitRenflouement?.toString() || "0");
   const updateConfigCurrentMutation = useUpdateMutuelleConfigCurrent();
 
   React.useEffect(() => {
@@ -83,9 +87,13 @@ export default function SettingsScreen() {
       setRegistrationFee(config.registrationFeeAmount?.toString() || "0");
       setInterestRate(config.loanInterestRatePercent?.toString() || "0");
       setSolidarityFeeAmount(config.solidarityFeeAmount?.toString() || "0");
-      setAgapeAmount(config.agapeAmountPerMember?.toString() || "0");
       setPenaltyAmount(config.loanPenaltyFixedAmount?.toString() || "0");
-      setPenaltyThreshold(config.loanPenaltySessionThreshold?.toString() || "0");
+      setLoanFactor(config.facteurEmprunt?.toString() || "1");
+      setLoanDuration(config.dureeMaximaleEmprunt?.toString() || "1");
+      setMonthlyRefill(config.mensualiteRenflouement?.toString() || "0");
+      setRefillMonths(config.nbMoisRenflouement?.toString() || "12");
+      setRefillComplement(config.complementRenflouement?.toString() || "0");
+      setRefillFixed(config.forfaitRenflouement?.toString() || "0");
     }
   }, [config, isEditingConfig]);
 
@@ -95,9 +103,13 @@ export default function SettingsScreen() {
       setRegistrationFee(config?.registrationFeeAmount?.toString() || "0");
       setInterestRate(config?.loanInterestRatePercent?.toString() || "0");
       setSolidarityFeeAmount(config?.solidarityFeeAmount?.toString() || "0");
-      setAgapeAmount(config?.agapeAmountPerMember?.toString() || "0");
       setPenaltyAmount(config?.loanPenaltyFixedAmount?.toString() || "0");
-      setPenaltyThreshold(config?.loanPenaltySessionThreshold?.toString() || "0");
+      setLoanFactor(config?.facteurEmprunt?.toString() || "1");
+      setLoanDuration(config?.dureeMaximaleEmprunt?.toString() || "1");
+      setMonthlyRefill(config?.mensualiteRenflouement?.toString() || "0");
+      setRefillMonths(config?.nbMoisRenflouement?.toString() || "12");
+      setRefillComplement(config?.complementRenflouement?.toString() || "0");
+      setRefillFixed(config?.forfaitRenflouement?.toString() || "0");
     }
     setIsEditingConfig(!isEditingConfig);
   };
@@ -109,9 +121,14 @@ export default function SettingsScreen() {
         registrationFeeAmount: parseFloat(registrationFee),
         loanInterestRatePercent: parseFloat(interestRate),
         solidarityFeeAmount: parseFloat(solidarityFeeAmount),
-        agapeAmountPerMember: parseFloat(agapeAmount),
         loanPenaltyFixedAmount: parseFloat(penaltyAmount),
-        loanPenaltySessionThreshold: parseInt(penaltyThreshold),
+        coefficient_emprunt_max: parseInt(loanFactor),
+        facteurEmprunt: parseInt(loanFactor),
+        dureeMaximaleEmprunt: parseInt(loanDuration),
+        mensualiteRenflouement: parseFloat(monthlyRefill),
+        nbMoisRenflouement: parseInt(refillMonths),
+        complementRenflouement: parseFloat(refillComplement),
+        forfaitRenflouement: parseFloat(refillFixed),
       });
       setIsEditingConfig(false);
       showResult("success", "Succès", "Configuration mise à jour !");
@@ -273,7 +290,12 @@ export default function SettingsScreen() {
               { icon: "trending-up-outline", label: "Taux d'intérêt", value: interestRate, setter: setInterestRate, display: `${config?.loanInterestRatePercent || 0}%`, unit: "%" },
               { icon: "shield-checkmark-outline", label: "Montant Solidarité", value: solidarityFeeAmount, setter: setSolidarityFeeAmount, display: `${(config?.solidarityFeeAmount || 0).toLocaleString()} FCFA`, unit: "FCFA" },
               { icon: "alert-circle-outline", label: "Pénalité Fixe", value: penaltyAmount, setter: setPenaltyAmount, display: `${(config?.loanPenaltyFixedAmount || 0).toLocaleString()} FCFA`, unit: "FCFA" },
-              { icon: "timer-outline", label: "Seuil Pénalité (sessions)", value: penaltyThreshold, setter: setPenaltyThreshold, display: `${config?.loanPenaltySessionThreshold || 0} sessions`, unit: "session" },
+              { icon: "cash-outline", label: "Mensualité de renflouement", value: monthlyRefill, setter: setMonthlyRefill, display: `${(config?.mensualiteRenflouement || 0).toLocaleString()} FCFA`, unit: "FCFA" },
+              { icon: "calendar-outline", label: "Nombre de mois", value: refillMonths, setter: setRefillMonths, display: `${config?.nbMoisRenflouement || 0} mois`, unit: "mois" },
+              { icon: "add-circle-outline", label: "Complément de renflouement", value: refillComplement, setter: setRefillComplement, display: `${(config?.complementRenflouement || 0).toLocaleString()} FCFA`, unit: "FCFA" },
+              { icon: "wallet-outline", label: "Forfait de renflouement", value: refillFixed, setter: setRefillFixed, display: `${(config?.forfaitRenflouement || 0).toLocaleString()} FCFA`, unit: "FCFA" },
+              { icon: "speedometer-outline", label: "Facteur d'emprunt", value: loanFactor, setter: setLoanFactor, display: `${config?.facteurEmprunt || 0}`, unit: "fois" },
+              { icon: "time-outline", label: "Durée maximale d'emprunt", value: loanDuration, setter: setLoanDuration, display: `${config?.dureeMaximaleEmprunt || 0} mois`, unit: "mois" },
             ].map((field, i, arr) => (
               <React.Fragment key={field.label}>
                 <View style={styles.formRow}>

@@ -10,7 +10,7 @@ export const fetchConfigCurrent = async (): Promise<MutuelleConfig> => {
 };
 
 /** Traduction des champs mobile vers les colonnes réelles, sans invention. */
-const toWebParametres = (updates: Partial<MutuelleConfig>): Record<string, unknown> => {
+export const toWebParametres = (updates: Partial<MutuelleConfig>): Record<string, unknown> => {
   const payload: Record<string, unknown> = {};
   if (updates.registrationFeeAmount !== undefined) payload.montantInscription = updates.registrationFeeAmount;
   if (updates.solidarityFeeAmount !== undefined) payload.montantSolidarite = updates.solidarityFeeAmount;
@@ -18,6 +18,12 @@ const toWebParametres = (updates: Partial<MutuelleConfig>): Record<string, unkno
     payload.tauxInteretEmprunts = updates.loanInterestRatePercent / 100;
   if (updates.loanPenaltyFixedAmount !== undefined) payload.montantPenaliteRetard = updates.loanPenaltyFixedAmount;
   if (updates.coefficient_emprunt_max !== undefined) payload.facteurEmprunt = updates.coefficient_emprunt_max;
+  if (updates.facteurEmprunt !== undefined) payload.facteurEmprunt = updates.facteurEmprunt;
+  if (updates.dureeMaximaleEmprunt !== undefined) payload.dureeMaximaleEmprunt = updates.dureeMaximaleEmprunt;
+  if (updates.mensualiteRenflouement !== undefined) payload.mensualiteRenflouement = updates.mensualiteRenflouement;
+  if (updates.nbMoisRenflouement !== undefined) payload.nbMoisRenflouement = updates.nbMoisRenflouement;
+  if (updates.complementRenflouement !== undefined) payload.complementRenflouement = updates.complementRenflouement;
+  if (updates.forfaitRenflouement !== undefined) payload.forfaitRenflouement = updates.forfaitRenflouement;
   return payload;
 };
 

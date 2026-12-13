@@ -67,3 +67,21 @@ Si vous préférez exécuter l'application Spring Boot directement sur votre mac
    ```bash
    ./mvnw spring-boot:run
    ```
+
+## Sauvegarde et restauration de la base
+
+La procédure sauvegarde/restauration utilise le conteneur `mutuelle-db` et les variables du fichier `.env`.
+
+Sauvegarder la base :
+```bash
+./backup_database.sh backup
+```
+
+Le fichier SQL est créé dans `backups/` avec un horodatage.
+
+Restaurer une sauvegarde :
+```bash
+./backup_database.sh restore backups/mutuelle_db_AAAAmmjj_HHMMSS.sql
+```
+
+La restauration doit être effectuée uniquement sur une base dédiée, après vérification du fichier restauré. Un redémarrage de l’application réapplique et valide les migrations Flyway restantes.

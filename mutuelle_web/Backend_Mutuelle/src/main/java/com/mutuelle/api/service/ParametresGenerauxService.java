@@ -4,6 +4,9 @@ import com.mutuelle.api.entity.ParametresGeneraux;
 import com.mutuelle.api.repository.ParametresGenerauxRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
 
 @Service
 public class ParametresGenerauxService {
@@ -16,10 +19,13 @@ public class ParametresGenerauxService {
                 .orElseThrow(() -> new IllegalStateException("Les paramètres généraux n'ont pas été initialisés en base de données"));
     }
 
+    @Transactional
     public ParametresGeneraux updateParametres(ParametresGeneraux updated) {
         ParametresGeneraux existing = getParametres();
-        
-        existing.setMontantInscription(updated.getMontantInscription());
+
+        if (updated.getMontantInscription() != null) {
+            existing.setMontantInscription(updated.getMontantInscription());
+        }
         if (updated.getMensualiteRenflouement() != null) {
             existing.setMensualiteRenflouement(updated.getMensualiteRenflouement());
         }
@@ -32,12 +38,51 @@ public class ParametresGenerauxService {
         if (updated.getForfaitRenflouement() != null) {
             existing.setForfaitRenflouement(updated.getForfaitRenflouement());
         }
-        existing.setMontantSolidarite(updated.getMontantSolidarite());
-        existing.setTauxInteretEmprunts(updated.getTauxInteretEmprunts());
-        existing.setMontantPenaliteRetard(updated.getMontantPenaliteRetard());
-        existing.setFacteurEmprunt(updated.getFacteurEmprunt());
-        existing.setDureeMaximaleEmprunt(updated.getDureeMaximaleEmprunt());
-        
+        if (updated.getMontantSolidarite() != null) {
+            existing.setMontantSolidarite(updated.getMontantSolidarite());
+        }
+        if (updated.getTauxInteretEmprunts() != null) {
+            existing.setTauxInteretEmprunts(updated.getTauxInteretEmprunts());
+        }
+        if (updated.getMontantPenaliteRetard() != null) {
+            existing.setMontantPenaliteRetard(updated.getMontantPenaliteRetard());
+        }
+        if (updated.getFacteurEmprunt() != null) {
+            existing.setFacteurEmprunt(updated.getFacteurEmprunt());
+        }
+        if (updated.getDureeMaximaleEmprunt() != null) {
+            existing.setDureeMaximaleEmprunt(updated.getDureeMaximaleEmprunt());
+        }
+
+        validateParametres(existing);
         return repository.save(existing);
+    }
+
+    private void validateParametres(ParametresGeneraux parametres) {
+        requirePositive(parametres.getMontantInscription(), "Le montant d'inscription");
+        requirePositive(parametres.getMensualiteRenflouement(), "La mensualité de renflouement");
+        requirePositive(parametres.getComplementRenflouement(), "Le complément de renflouement");
+        requirePositive(parametres.getForfaitRenflouement(), "Le forfait de renflouement");
+        requirePositive(parametres.getMontantSolidarite(), "Le montant de solidarité");
+        requirePositive(parametres.getTauxInteretEmprunts(), "Le taux d'intérêt");
+        requirePositive(parametres.getMontantPenaliteRetard(), "Le montant de pénalité");
+
+        if (parametres.getNbMoisRenflouement() == null
+                || parametres.getNbMoisRenflouement() < 1
+                || parametres.getNbMoisRenflouement() > 24) {
+            throw new IllegalArgumentException("Le nombre de mois de renflouement doit être compris entre 1 et 24.");
+        }
+        if (parametres.getFacteurEmprunt() == null || parametres.getFacteurEmprunt() < 1) {
+            throw new IllegalArgumentException("Le facteur d'emprunt doit être supérieur ou égal à 1.");
+        }
+        if (parametres.getDureeMaximaleEmprunt() == null || parametres.getDureeMaximaleEmprunt() < 1) {
+            throw new IllegalArgumentException("La durée maximale d'un emprunt doit être d'au moins 1 mois.");
+        }
+    }
+
+    private void requirePositive(BigDecimal value, String label) {
+        if (value == null || value.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException(label + " doit être positif ou nul.");
+        }
     }
 }
