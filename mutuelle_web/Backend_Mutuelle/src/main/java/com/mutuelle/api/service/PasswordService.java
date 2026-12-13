@@ -13,14 +13,20 @@ public class PasswordService {
     }
 
     public boolean matches(String rawPassword, String encodedPassword) {
-        if (encodedPassword == null) {
+        if (rawPassword == null || encodedPassword == null) {
             return false;
         }
-        // Si le mot de passe stocké est au format BCrypt (commence par $2a$, $2b$ ou $2y$)
         if (encodedPassword.startsWith("$2a$") || encodedPassword.startsWith("$2b$") || encodedPassword.startsWith("$2y$")) {
             return passwordEncoder.matches(rawPassword, encodedPassword);
         }
-        // Sinon, comparaison en texte brut pour les données initiales de test/brouillon
-        return rawPassword.equals(encodedPassword);
+        return false;
+    }
+
+    public String encodePin(String rawPin) {
+        return encode(rawPin);
+    }
+
+    public boolean matchesPin(String rawPin, String encodedPin) {
+        return matches(rawPin, encodedPin);
     }
 }
