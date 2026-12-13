@@ -15,14 +15,23 @@ interface ScreenHeaderProps {
   rightComponent?: React.ReactNode;
   children?: React.ReactNode;
   centerTitle?: boolean;
+  /**
+   * tab   : écran racine d'un onglet → pas de bouton retour par défaut ;
+   * stack : écran empilé → bouton retour par défaut (comportement historique).
+   */
+  variant?: "tab" | "stack";
+  /** Badge ou élément affiché sous le titre (ex. StatusBadge). */
+  badge?: React.ReactNode;
 }
 
 export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
   title,
   subtitle,
   icon,
-  colors = ["#4F46E5", "#3B82F6"], // Default fallback gradient
-  showBackButton = true,
+  colors = [COLORS.primary, COLORS.accent],
+  variant = "stack",
+  showBackButton = variant === "stack",
+  badge,
   onBackPress,
   rightComponent,
   children,
@@ -47,7 +56,13 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
     >
       <View style={styles.headerTop}>
         {showBackButton ? (
-          <TouchableOpacity style={styles.backButton} onPress={handleBack}>
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={handleBack}
+            accessibilityRole="button"
+            accessibilityLabel="Retour"
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
             <Ionicons name="arrow-back" size={24} color="white" />
           </TouchableOpacity>
         ) : (
@@ -59,6 +74,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
           <View style={centerTitle ? { alignItems: "center" } : { flex: 1 }}>
             <Text style={styles.headerTitle}>{title}</Text>
             {subtitle && <Text style={styles.headerSubtitle}>{subtitle}</Text>}
+            {badge ? <View style={styles.badge}>{badge}</View> : null}
           </View>
         </View>
 
@@ -90,16 +106,16 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.sm,
   },
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: "rgba(255,255,255,0.2)",
     alignItems: "center",
     justifyContent: "center",
     marginRight: SPACING.sm,
   },
   headerSpacer: {
-    width: 40,
+    width: 44,
   },
   headerTitleContainer: {
     flex: 1,
@@ -121,6 +137,12 @@ const styles = StyleSheet.create({
     fontSize: FONT_SIZES.sm,
     color: "rgba(255,255,255,0.8)",
     marginTop: 2,
+  },
+  badge: {
+    marginTop: SPACING.xs,
+    alignSelf: "flex-start",
+    backgroundColor: COLORS.background,
+    borderRadius: BORDER_RADIUS.full,
   },
   childrenContainer: {
     marginTop: SPACING.md,

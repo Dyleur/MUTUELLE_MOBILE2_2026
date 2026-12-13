@@ -1,159 +1,64 @@
 import React from "react";
 import { createStackNavigator } from "@react-navigation/stack";
 import TabNavigator from "./TabNavigator";
+import PinSetupRoute from "./PinSetupRoute";
 
-// Screens partagés
+// Écrans partagés
 import ProfileScreen from "../screens/shared/ProfileScreen";
 import ChatbotScreen from "../screens/shared/ChatbotScreen";
-import PinScreen from "../screens/auth/PinScreen";
-
-// Screens admin
-// Screens admin
-import MembersManagementScreen from "../screens/admin/MembersManagementScreen";
+import SessionsScreen from "../screens/shared/SessionsScreen";
 import MemberSettingsScreen from "../screens/member/MemberSettingsScreen";
 
-// 🆕 Pages des modules admin (versions temporaires)
+// Modules d'administration
 import InscriptionsScreen from "../screens/admin/InscriptionsScreen";
 import SavingsScreen from "../screens/admin/SavingsScreen";
 import AssistanceScreen from "../screens/admin/AssistanceScreen";
 import SolidarityScreen from "../screens/admin/SolidarityScreen";
 import LoansScreen from "../screens/admin/LoansScreen";
 import RepaymentsScreen from "../screens/admin/RepaymentsScreen";
-import LoginScreen from "../screens/auth/LoginScreen";
+import MembersManagementScreen from "../screens/admin/MembersManagementScreen";
+import MemberAccountsScreen from "../screens/admin/MemberAccountsScreen";
+import RenflouementScreen from "../screens/admin/RenflouementScreen";
+import BilansScreen from "../screens/admin/BilansScreen";
+import AdminHistoryScreen from "../screens/admin/AdminHistoryScreen";
 
 const Stack = createStackNavigator();
 
+const card = { presentation: "card" as const, headerShown: false };
+const modal = { presentation: "modal" as const, headerShown: false };
+
+/**
+ * Pile des responsables (Secrétaire Générale en écriture ; Président,
+ * Trésorier, Commissaire en lecture seule — le mode est appliqué par chaque
+ * écran via utils/roles). Carte complète : docs/NAVIGATION_MAP.md.
+ */
 export default function AdminNavigator() {
   return (
-    <Stack.Navigator
-      screenOptions={{
-        headerShown: false,
-        presentation: "modal",
-      }}
-    >
-      {/* Tab Navigator principal */}
-      <Stack.Screen
-        name="MainTabs"
-        component={TabNavigator}
-        options={{
-          presentation: "card",
-        }}
-      />
+    <Stack.Navigator screenOptions={{ headerShown: false, presentation: "modal" }}>
+      <Stack.Screen name="MainTabs" component={TabNavigator} options={{ presentation: "card" }} />
 
-      {/* 🆕 Pages des modules admin */}
-      <Stack.Screen
-        name="InscriptionsScreen"
-        component={InscriptionsScreen}
-        options={{
-          presentation: "card",
-          headerShown: false,
-          title: "Gestion des Inscriptions",
-        }}
-      />
+      {/* Modules de gestion */}
+      <Stack.Screen name="InscriptionsScreen" component={InscriptionsScreen} options={{ ...card, title: "Gestion des Inscriptions" }} />
+      <Stack.Screen name="SavingsScreen" component={SavingsScreen} options={{ ...card, title: "Gestion des Épargnes" }} />
+      <Stack.Screen name="AssistanceScreen" component={AssistanceScreen} options={{ ...card, title: "Gestion des Assistances" }} />
+      <Stack.Screen name="SolidarityScreen" component={SolidarityScreen} options={{ ...card, title: "Fonds Social & Solidarité" }} />
+      <Stack.Screen name="LoansScreen" component={LoansScreen} options={{ ...card, title: "Gestion des Emprunts" }} />
+      <Stack.Screen name="RepaymentsScreen" component={RepaymentsScreen} options={{ ...card, title: "Gestion des Remboursements" }} />
+      <Stack.Screen name="MembersManagement" component={MembersManagementScreen} options={{ ...card, title: "Gestion des Membres" }} />
+      <Stack.Screen name="MemberAccounts" component={MemberAccountsScreen} options={{ ...card, title: "Comptes membres" }} />
 
-      <Stack.Screen
-        name="SavingsScreen"
-        component={SavingsScreen}
-        options={{
-          presentation: "card",
-          headerShown: false,
-          title: "Gestion des Épargnes",
-        }}
-      />
+      {/* Fonctions transverses */}
+      <Stack.Screen name="Sessions" component={SessionsScreen} options={{ ...card, title: "Sessions" }} />
+      <Stack.Screen name="Renflouement" component={RenflouementScreen} options={{ ...card, title: "Renflouement" }} />
+      <Stack.Screen name="Bilans" component={BilansScreen} options={{ ...card, title: "Bilans" }} />
+      <Stack.Screen name="HistoriqueAdmin" component={AdminHistoryScreen} options={{ ...card, title: "Historique" }} />
 
-      <Stack.Screen
-        name="AssistanceScreen"
-        component={AssistanceScreen}
-        options={{
-          presentation: "card",
-          headerShown: false,
-          title: "Gestion des Assistances",
-        }}
-      />
-
-      <Stack.Screen
-        name="SolidarityScreen"
-        component={SolidarityScreen}
-        options={{
-          presentation: "card",
-          headerShown: false,
-          title: "Fonds Social & Solidarité",
-        }}
-      />
-
-      <Stack.Screen
-        name="LoansScreen"
-        component={LoansScreen}
-        options={{
-          presentation: "card",
-          headerShown: false,
-          title: "Gestion des Emprunts",
-        }}
-      />
-
-      <Stack.Screen
-        name="RepaymentsScreen"
-        component={RepaymentsScreen}
-        options={{
-          presentation: "card",
-          headerShown: false,
-          title: "Gestion des Remboursements",
-        }}
-      />
-
-      {/* Screens partagés et modaux */}
-      <Stack.Screen
-        name="Profile"
-        component={ProfileScreen}
-        options={{
-          presentation: "modal",
-          headerShown: false,
-          title: "Mon Profil",
-        }}
-      />
-
-      <Stack.Screen
-        name="Chatbot"
-        component={ChatbotScreen}
-        options={{
-          presentation: "modal",
-          headerShown: false,
-          title: "Assistant",
-        }}
-      />
-
-      {/* 🆕 Pin Screen */}
-      <Stack.Screen
-        name="Pin"
-        component={(props: any) => <PinScreen {...props} mode="setup" />}
-        options={{
-          presentation: "modal",
-          headerShown: false,
-          title: "Code PIN",
-        }}
-      />
-
-      <Stack.Screen
-        name="MembersManagement"
-        component={MembersManagementScreen}
-        options={{
-          presentation: "card",
-          headerShown: false,
-          title: "Gestion des Membres",
-        }}
-      />
-
-      <Stack.Screen
-        name="EditProfile"
-        component={MemberSettingsScreen}
-        options={{
-          presentation: "card",
-          headerShown: false,
-          title: "Modifier mon profil",
-        }}
-      />
-
-      <Stack.Screen name="Login" component={LoginScreen} />
+      {/* Profil, assistant, sécurité */}
+      <Stack.Screen name="Profile" component={ProfileScreen} options={{ ...modal, title: "Mon Profil" }} />
+      <Stack.Screen name="EditProfile" component={MemberSettingsScreen} initialParams={{ fromStack: true }} options={{ ...card, title: "Modifier mon profil" }} />
+      <Stack.Screen name="Chatbot" component={ChatbotScreen} options={{ ...modal, title: "Assistant" }} />
+      {/* En-tête natif conservé : PinScreen n'a pas de bouton retour propre. */}
+      <Stack.Screen name="Pin" component={PinSetupRoute} options={{ presentation: "modal", headerShown: true, title: "Code PIN", headerBackTitle: "Retour" }} />
     </Stack.Navigator>
   );
 }

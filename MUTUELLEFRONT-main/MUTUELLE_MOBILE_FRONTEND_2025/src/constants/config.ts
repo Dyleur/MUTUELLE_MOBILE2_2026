@@ -59,6 +59,38 @@ export const COLORS = {
   successWithOpacity: (opacity: number) => `rgba(5, 150, 105, ${opacity})`,
   errorWithOpacity: (opacity: number) => `rgba(220, 38, 38, ${opacity})`,
   warningWithOpacity: (opacity: number) => `rgba(217, 119, 6, ${opacity})`,
+
+  // Fonds d'état (badges, bandeaux, cartes d'alerte) — remplacent #ECFDF5, #FEF2F2, #FFFBEB, #EFF6FF…
+  successBg: "#ECFDF5",
+  errorBg: "#FEF2F2",
+  warningBg: "#FFFBEB",
+  infoBg: "#EFF6FF",
+};
+
+/**
+ * Couleurs d'identité et dégradés décoratifs (voir docs/GUIDE_MIGRATION_ECRANS.md §3).
+ * Réservées aux icônes, en-têtes et cartes de module ; jamais pour un état (succès, erreur…).
+ * La couleur d'un module se lit de préférence dans `navigation/featureRegistry.ts` (getFeature(key).color).
+ */
+export const ACCENTS = {
+  indigo: "#4361EE",
+  azure: "#3A86FF",
+  violet: "#7209B7",
+  violetLight: "#9D4EDD",
+  deepIndigo: "#3A0CA3",
+  magenta: "#B5179E",
+  rose: "#F72585",
+  pink: "#EC4899",
+  pinkDark: "#DB2777",
+  purple: "#8B5CF6",
+  purpleDark: "#7C3AED",
+  teal: "#38A3A5",
+  mint: "#57CC99",
+  orange: "#F77F00",
+  cyan: "#4CC9F0",
+  sky: "#0EA5E9",
+  ocean: "#0891B2",
+  red: "#E63946",
 };
 
 // Gradients prédéfinis
@@ -151,4 +183,45 @@ export const FONT_WEIGHTS = {
   semibold: '600' as const,
   bold: '700' as const,
   heavy: '800' as const,
+};
+
+// ─── Design system (ajouts purs, voir docs/DESIGN_SYSTEM.md) ─────────────────
+
+/** Combinaisons typographiques de référence. */
+export const TYPOGRAPHY = {
+  display: { fontSize: FONT_SIZES.display, fontWeight: FONT_WEIGHTS.heavy, lineHeight: 40 },
+  title: { fontSize: FONT_SIZES.xl, fontWeight: FONT_WEIGHTS.bold, lineHeight: 28 },
+  subtitle: { fontSize: FONT_SIZES.lg, fontWeight: FONT_WEIGHTS.semibold, lineHeight: 24 },
+  body: { fontSize: FONT_SIZES.md, fontWeight: FONT_WEIGHTS.normal, lineHeight: 22 },
+  bodyStrong: { fontSize: FONT_SIZES.md, fontWeight: FONT_WEIGHTS.semibold, lineHeight: 22 },
+  caption: { fontSize: FONT_SIZES.sm, fontWeight: FONT_WEIGHTS.normal, lineHeight: 20 },
+  label: { fontSize: FONT_SIZES.xs, fontWeight: FONT_WEIGHTS.semibold, lineHeight: 16 },
+};
+
+/** Taille minimale d'une cible tactile (accessibilité). */
+export const TOUCH_MIN = 44;
+
+/** Points de rupture responsive (largeur de fenêtre, en dp). */
+export const BREAKPOINTS = {
+  compact: 360,
+  tablet: 600,
+  desktop: 900,
+};
+
+/** Ombres normalisées. */
+export const SHADOWS = {
+  card: {
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  raised: {
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.12,
+    shadowRadius: 14,
+    elevation: 6,
+  },
 };

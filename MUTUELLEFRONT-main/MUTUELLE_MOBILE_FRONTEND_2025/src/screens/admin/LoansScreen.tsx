@@ -531,7 +531,7 @@ export default function LoansScreen() {
     <>
       <ScreenHeader
         title="Prêts & Crédits"
-        subtitle={currentSession?.name || "Non disponible avec cette base réelle"}
+        subtitle={currentSession?.name ? `Session : ${currentSession.name}` : undefined}
         colors={[GOLDEN_THEME.primary, GOLDEN_THEME.secondary]}
       >
         <View style={styles.quickStats}>

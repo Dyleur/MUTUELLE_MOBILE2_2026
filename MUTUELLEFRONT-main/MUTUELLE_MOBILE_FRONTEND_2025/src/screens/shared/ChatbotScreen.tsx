@@ -16,6 +16,7 @@ import { COLORS, SPACING, FONT_SIZES, BORDER_RADIUS } from "../../constants/conf
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useChatbot } from "../../hooks/useChatbot";
+import { getAssistantStatus } from "../../utils/assistantStatus";
 import { ChatMessage } from "../../services/chatbot.service";
 import { MarkdownMessage } from "../../components/MarkdownMessage";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -94,6 +95,7 @@ export default function ChatbotScreen() {
     resetChat,
     hasError,
   } = useChatbot();
+  const assistantStatus = getAssistantStatus({ isInitialized, hasError });
 
   // ── Clavier — logique originale préservée à l'identique ──────────────────────
   useEffect(() => {
@@ -263,17 +265,19 @@ export default function ChatbotScreen() {
           onPress={() => navigation.goBack()}
           style={styles.headerButton}
           activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel="Retour"
         >
           <Ionicons name="arrow-back" size={24} color={COLORS.text} />
         </TouchableOpacity>
 
         <View style={styles.headerInfo}>
           <View style={styles.headerTitleRow}>
-            <View style={[styles.onlineDot, { backgroundColor: isInitialized ? COLORS.success : COLORS.warning }]} />
+            <View style={[styles.onlineDot, { backgroundColor: assistantStatus.color }]} />
             <Text style={styles.headerTitle}>Assistant IA</Text>
           </View>
-          <Text style={styles.headerSubtitle}>
-            {isInitialized ? "En ligne · prêt à vous aider" : "Initialisation..."}
+          <Text style={styles.headerSubtitle} accessibilityLiveRegion="polite">
+            {assistantStatus.label}
           </Text>
         </View>
 

@@ -160,8 +160,8 @@ export default function SettingsScreen() {
         style: "destructive",
         onPress: async () => {
           try {
+            // AppNavigator bascule automatiquement vers l'authentification.
             await logout();
-            navigation.navigate("Login");
           } catch (error: any) {
             showResult("error", "Erreur", error?.userFriendlyMessage || "Impossible de se déconnecter");
           }

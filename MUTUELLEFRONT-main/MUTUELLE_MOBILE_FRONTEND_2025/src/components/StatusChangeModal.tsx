@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, BORDER_RADIUS } from '../constants/config';
+import { StatusBadge } from './ui/StatusBadge';
 
 interface Props {
   visible: boolean;
@@ -181,10 +182,19 @@ export default function StatusChangeModal({
 
                     {!isReopening ? (
                       <View style={{ width: '100%', gap: 10, marginTop: 10 }}>
-                        <TouchableOpacity style={[styles.actionBtn, { backgroundColor: '#4361EE', marginBottom: 0 }]} onPress={() => setIsReopening(true)}>
+                        {/* Réouverture : aucune route au contrat (cf. docs/SIGNALEMENT_CHEF_DE_GROUPE.md).
+                            Le bouton est désactivé et porte l'état contractuel, sans appel ni message d'excuse. */}
+                        <TouchableOpacity
+                          style={[styles.actionBtn, { backgroundColor: COLORS.primary, marginBottom: 0, opacity: 0.5 }]}
+                          disabled
+                          accessibilityState={{ disabled: true }}
+                        >
                           <Ionicons name="lock-open-outline" size={20} color="white" style={{ marginRight: 8 }} />
                           <Text style={styles.actionBtnText}>Réouvrir</Text>
                         </TouchableOpacity>
+                        <View style={{ alignItems: 'center' }}>
+                          <StatusBadge status="en_attente_contrat" />
+                        </View>
                         {onDelete && (
                           <TouchableOpacity style={[styles.actionBtn, { backgroundColor: COLORS.error, marginBottom: 0 }]} onPress={() => {
                             onDelete(selectedItem);
@@ -204,7 +214,6 @@ export default function StatusChangeModal({
                           style={[styles.actionBtn, { backgroundColor: COLORS.success, marginTop: 10, opacity: (otpAdmin && otpPresident && otpTreasurer) ? 1 : 0.5 }]} 
                           disabled={!otpAdmin || !otpPresident || !otpTreasurer}
                           onPress={() => {
-                            Alert.alert("Fonctionnalité en construction", "Les codes OTP ont été saisis. L'API de réouverture sera appelée ici lorsqu'elle sera disponible.");
                             handleClose();
                           }}
                         >
