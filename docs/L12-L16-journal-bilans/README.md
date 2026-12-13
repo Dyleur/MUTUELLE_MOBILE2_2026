@@ -9,7 +9,7 @@
 | **Branche** | `feat/L12-L16-journal-bilans` |
 | **Backend** | `mutuelle_web/Backend_Mutuelle` (backend canonique, DG-02 §5) |
 | **Frontend** | B — `MUTUELLEFRONT-main/MUTUELLE_MOBILE_FRONTEND_2025` |
-| **Statut déclaré** | **AVT (N3)** pour BF-14, BF-20, BF-22 · **AVT (N3) partiel** pour BF-21 (voir « Limites ») |
+| **Statut déclaré** | **AVT (N3)** pour BF-20, BF-22 · **AVT (N3) partiel** pour BF-14 et BF-21 (voir « Limites ») |
 
 ---
 
@@ -104,6 +104,8 @@ Aucune route existante n'a été renommée, aucun champ existant n'a changé de 
 | `screens/admin/BilanScreen.tsx` | Écran Bilan : 3 portées + export |
 | `navigation/TabNavigator.tsx` | 4ᵉ onglet « Bilan » pour les comptes à responsabilité |
 | `utils/pdfGenerator.ts` | **Dé-neutralisé** : récupère le document du serveur, puis impression / partage |
+| `services/saving.service.ts` | **Réécrit** : les mouvements d'épargne viennent du journal, plus de fusion versements + sorties |
+| `services/solidarity.service.ts` | **Réécrit** : les tranches de solidarité viennent du journal |
 | `constants/api.ts` | Chemins du contrat ajoutés à `WEB_ENDPOINTS` |
 | `types/index.ts`, `types/transaction.types.ts` | Union de types étendue à RETRAIT et PENALITE (natures réellement présentes au journal) |
 
@@ -125,7 +127,7 @@ Voir `MATRICE_ENDPOINTS.md` pour la matrice de vérification complète.
 
 ## 6. Tests et preuves
 
-Classe : `src/test/java/com/mutuelle/api/JournalEtBilanTests.java` — **19 tests**.
+Classe : `src/test/java/com/mutuelle/api/JournalEtBilanTests.java` — **20 tests**.
 Base isolée H2 en mémoire : aucune écriture ne touche la base réelle (DG-02 §9).
 
 | Catégorie | Test | Vérifie |
@@ -149,14 +151,15 @@ Base isolée H2 en mémoire : aucune écriture ne touche la base réelle (DG-02 
 | Dettes | `dettesConsolideesDuMembre` | Trois dettes séparées, total = somme |
 | Dettes | `dettesMembreInconnu` | Ressource absente |
 | Chaîne | `empruntDecaisseProduitEcritureParenteEtFille` | PRET (sortie, caisse Épargne) + INTERET fils à 3 % |
+| Sens | `penaliteEstUneSortieAuJournal` | La pénalité est une SORTIE : elle ne gonfle pas les entrées du bilan |
 
 ### Résultat d'exécution
 
 ```
 mvn test
 Tests run: 18, Failures: 0, Errors: 0, Skipped: 0 -- ApiApplicationTests
-Tests run: 19, Failures: 0, Errors: 0, Skipped: 0 -- JournalEtBilanTests
-Tests run: 37, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 20, Failures: 0, Errors: 0, Skipped: 0 -- JournalEtBilanTests
+Tests run: 38, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 ```
 
@@ -200,7 +203,22 @@ Déclarés ici plutôt que dissimulés, conformément à DG-02 §2 et §12.
    Une session sans mouvement renvoie **200 avec des totaux nuls** — un résultat légitime,
    jamais un écran neutralisé.
 
-7. **Frontend : vérification.** Le typage TypeScript a été contrôlé après installation des
+7. **Redistribution des intérêts : non journalisée — point ouvert.**
+   `SortieService` crédite l'`interet` de chaque épargnant au prorata, au moment de l'octroi
+   de l'emprunt. Ce mouvement **n'est pas inscrit au journal**, pour une raison précise : le
+   corriger suppose de revoir le montant de l'écriture `PRET` (aujourd'hui le montant brut de
+   l'emprunt, alors que la caisse ne perd que 97 %), sous peine de compter deux fois les 3 %.
+   Changer un montant déjà en place dépasse ce lot et doit être arbitré avec le responsable du
+   lot des emprunts. Conséquences assumées en attendant : un épargnant ne voit pas la part
+   d'intérêt qu'il reçoit dans son historique, et `interetsRedistribues` du bilan de session
+   reste à zéro. **Aucune valeur n'est inventée pour masquer ce manque.**
+
+8. **Structure du journal : relecture conjointe à faire.**
+   La fiche demande de définir la structure « avec Alex ». Elle est ici définie, documentée et
+   testée, mais la validation conjointe avec le responsable des lots L6/L13 n'a pas encore eu
+   lieu. Aucun nom de colonne ne sera changé sans accord écrit.
+
+9. **Frontend : vérification.** Le typage TypeScript a été contrôlé après installation des
    dépendances. La capture d'écran de l'onglet Bilan sur appareil reste à joindre à la
    demande de fusion.
 

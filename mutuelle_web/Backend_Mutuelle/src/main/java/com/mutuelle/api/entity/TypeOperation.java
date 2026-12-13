@@ -42,8 +42,15 @@ public enum TypeOperation {
     /** Intérêt retenu sur un emprunt (3 %), en attente de redistribution. */
     INTERET(SensOperation.ENTREE, CaisseOperation.EPARGNE),
 
-    /** Pénalité de retard encaissée, redistribuée comme l'intérêt. */
-    PENALITE(SensOperation.ENTREE, CaisseOperation.EPARGNE),
+    /**
+     * Pénalité de retard.
+     *
+     * <p>Sens SORTIE, et non ENTREE : dans la base réelle,
+     * {@code RemboursementService.appliquerPenalite} retranche le montant de
+     * l'épargne du membre <em>et</em> du solde de la caisse Épargne. Le journal
+     * enregistre le mouvement réellement constaté, pas le mouvement attendu.</p>
+     */
+    PENALITE(SensOperation.SORTIE, CaisseOperation.EPARGNE),
 
     /** Paiement d'un renflouement de fin d'exercice, en caisse Inscription. */
     RENFLOUEMENT(SensOperation.ENTREE, CaisseOperation.INSCRIPTION);

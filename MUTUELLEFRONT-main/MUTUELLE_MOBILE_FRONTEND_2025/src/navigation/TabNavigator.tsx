@@ -38,7 +38,7 @@ export default function TabNavigator() {
         tabBar={(props) => <TabBar {...props} />}
       >
         {user?.is_administrateur ? (
-          // 👑 NAVIGATION ADMIN (4 onglets)
+          // NAVIGATION ADMIN (4 onglets)
           <>
             <Tab.Screen
               name="Acceuil"
@@ -71,7 +71,7 @@ export default function TabNavigator() {
             />
           </>
         ) : (
-          // 👤 NAVIGATION MEMBRE (3 onglets)
+          // NAVIGATION MEMBRE (3 onglets)
           <>
             <Tab.Screen
               name="Accueil"

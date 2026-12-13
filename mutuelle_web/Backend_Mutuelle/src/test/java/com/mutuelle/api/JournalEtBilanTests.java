@@ -13,7 +13,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -46,6 +48,7 @@ class JournalEtBilanTests {
     @Autowired private VersementService versementService;
     @Autowired private SortieService sortieService;
     @Autowired private ExerciceService exerciceService;
+    @Autowired private RemboursementService remboursementService;
     @Autowired private JournalOperationService journal;
     @Autowired private BilanService bilanService;
     @Autowired private BilanExportService exportService;
@@ -438,6 +441,57 @@ class JournalEtBilanTests {
                 "3 % de 100 000 FCFA retenus à l'octroi.");
         assertNull(filles.get(0).getMembre(),
                 "L'intérêt retenu est une écriture de niveau mutuelle, pas une écriture nominative.");
+    }
+
+    // ───────────────────── Sens réellement constaté des écritures ───────────
+
+    @Test
+    @DisplayName("Une pénalité appliquée est une SORTIE : elle ne gonfle pas les entrées du bilan")
+    void penaliteEstUneSortieAuJournal() {
+        Membre membre = creerMembre("MOUKAM", "journal.penalite@univ-yaounde1.cm", "677106417");
+        ouvrirExercice();
+
+        // Le membre doit disposer de l'épargne nécessaire au prélèvement.
+        Membre aJour = membreRepository.findById(membre.getId()).orElseThrow();
+        aJour.setEpargne(new BigDecimal("50000.00"));
+        aJour.setDette(new BigDecimal("10000.00"));
+        membreRepository.save(aJour);
+
+        ParametresGeneraux parametres = parametresGenerauxRepository.findAll().get(0);
+        parametres.setCaisseEpargnes(new BigDecimal("100000.00"));
+        parametresGenerauxRepository.save(parametres);
+
+        Pret pretEnRetard = pretRepository.save(Pret.builder()
+                .id(UUID.randomUUID().toString())
+                .montant(new BigDecimal("10000.00"))
+                .montantARembourser(new BigDecimal("10300.00"))
+                .datePret(LocalDateTime.now().minusMonths(4))
+                .dateEcheance(LocalDateTime.now().minusDays(1))
+                .membre(aJour)
+                .exercice(exerciceEnCours)
+                .raison("pret")
+                .statut("non rembourse")
+                .build());
+
+        remboursementService.appliquerPenalite(pretEnRetard.getId());
+
+        List<Operation> penalites = journal.rechercher(
+                TypeOperation.PENALITE, null, null, null, null, null);
+        assertEquals(1, penalites.size());
+
+        Operation penalite = penalites.get(0);
+        assertEquals(SensOperation.SORTIE, penalite.getSens(),
+                "La pénalité retranche l'épargne du membre et le solde de la caisse : "
+                        + "le journal doit l'inscrire en sortie.");
+        assertEquals(CaisseOperation.EPARGNE, penalite.getCaisse());
+        assertEquals(0, new BigDecimal("15300.00").compareTo(penalite.getMontant()),
+                "Pénalité fixe 15 000 + intérêt de retard 300.");
+
+        // Le bilan doit suivre le même sens que le mouvement de caisse constaté.
+        BilanResponse bilan = bilanService.bilanExercice(exerciceEnCours.getId());
+        assertEquals(0, BigDecimal.ZERO.compareTo(bilan.getTotalEntrees()),
+                "Aucune entrée : la caisse Épargne a baissé.");
+        assertEquals(0, new BigDecimal("15300.00").compareTo(bilan.getTotalSorties()));
     }
 
     /** Solde les dettes d'ouverture d'exercice d'un membre, via des versements acceptés. */

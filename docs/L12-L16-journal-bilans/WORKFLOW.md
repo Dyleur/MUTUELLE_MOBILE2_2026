@@ -8,11 +8,12 @@ Chaîne demandée par le programme PB-02 §13 : *opération → table → API �
 ## 1. Principe
 
 ```
-Demande          Décision                 Validation              Restitution
-(en_attente)  →  (SG puis TR)          →  mouvement réel      →  journal, historique, bilans
-   │                  │                        │                       │
-   └── aucune         └── aucune               └── UNE écriture        └── lecture seule
-       écriture           écriture                 au journal
+Demande            Decision              Validation            Restitution
+(en_attente)  -->  (SG puis TR)     -->  mouvement reel   -->  journal, historique,
+                                                               bilans
+
+aucune ecriture    aucune ecriture       UNE ecriture          lecture seule
+                                         au journal
 ```
 
 La règle qui tient tout l'édifice : **le journal n'est écrit qu'à la validation**. Une demande
@@ -80,20 +81,21 @@ lot L11 lorsque son calcul de fin d'exercice sera livré — voir la limite n° 
 
 ```
 table operations
-   │
-   ├── OperationRepository ──► JournalOperationService ──► OperationController
-   │                                                            │
-   │                                                            ├─► GET /api/operations
-   │                                                            ├─► GET /api/operations/membre/{id}
-   │                                                            └─► GET /api/operations/{id}
-   │
-   ├── agrégations SQL ──────► BilanService ──────────────► BilanController
-   │                              │                             ├─► GET /api/bilan/global
-   │                              │                             ├─► GET /api/bilan/exercice/{id}
-   │                              │                             └─► GET /api/bilan/session/{id}
-   │                              └─► BilanExportService ───────► GET /api/bilan/{portee}/{id}/export
-   │
-   └── membres + prets ─────► DettesMembreService ────────► GET /api/membres/{id}/dettes
+  |
+  |-- OperationRepository --> JournalOperationService --> OperationController
+  |                                                         |
+  |                                                         |-> GET /api/operations
+  |                                                         |-> GET /api/operations/membre/{id}
+  |                                                         |-> GET /api/operations/{id}
+  |
+  |-- agregations SQL ------> BilanService --------------> BilanController
+  |                              |                          |-> GET /api/bilan/global
+  |                              |                          |-> GET /api/bilan/exercice/{id}
+  |                              |                          |-> GET /api/bilan/session/{id}
+  |                              |
+  |                              +-- BilanExportService --> GET /api/bilan/{portee}/{id}/export
+  |
+  +-- membres + prets ------> DettesMembreService -------> GET /api/membres/{id}/dettes
 ```
 
 Côté frontend B :
