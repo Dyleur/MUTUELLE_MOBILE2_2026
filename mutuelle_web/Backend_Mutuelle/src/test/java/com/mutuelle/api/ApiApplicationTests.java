@@ -38,6 +38,9 @@ class ApiApplicationTests {
     private ParametresGenerauxRepository parametresGenerauxRepository;
 
     @Autowired
+    private com.mutuelle.api.repository.OperationRepository operationRepository;
+
+    @Autowired
     private MembreRepository membreRepository;
 
     @Autowired
@@ -83,6 +86,10 @@ class ApiApplicationTests {
 
     @BeforeEach
     void setUp() {
+        // Le journal des opérations (lot L16) référence membres et exercices :
+        // il doit être purgé en premier pour que les suppressions ci-dessous
+        // ne heurtent pas la contrainte d'intégrité fk_operations_membre.
+        operationRepository.deleteAll();
         remboursementRepository.deleteAll();
         pretRepository.deleteAll();
         sortieRepository.deleteAll();

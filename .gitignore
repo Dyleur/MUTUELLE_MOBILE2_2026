@@ -1,0 +1,9 @@
+# Fichiers d'IDE locaux, propres au poste de travail
+.idea/
+.vscode/
+
+# Dépendances installées
+node_modules/
+
+# Artefacts de build
+target/

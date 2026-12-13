@@ -15,6 +15,7 @@ import { useAuthContext } from "../context/AuthContext";
 import AdminDashboardScreen from "../screens/admin/AdminDashboardScreen";
 import SettingsScreen from "../screens/admin/SettingsScreen";
 import RenflouementScreen from "../screens/admin/RenflouementScreen";
+import BilanScreen from "../screens/admin/BilanScreen";
 import MemberDashboardScreen from "../screens/member/MemberDashboardScreen";
 import MemberHistoryScreen from "../screens/member/MemberHistoryScreen";
 import MemberSettingsScreen from "../screens/member/MemberSettingsScreen";
@@ -37,13 +38,21 @@ export default function TabNavigator() {
         tabBar={(props) => <TabBar {...props} />}
       >
         {user?.is_administrateur ? (
-          // 👑 NAVIGATION ADMIN (3 onglets)
+          // 👑 NAVIGATION ADMIN (4 onglets)
           <>
             <Tab.Screen
               name="Acceuil"
               component={AdminDashboardScreen}
               options={{
                 title: "Acceuil",
+              }}
+            />
+            {/* Bilans — lot L12 (BF-14) : restitution des opérations validées */}
+            <Tab.Screen
+              name="Bilan"
+              component={BilanScreen}
+              options={{
+                title: "Bilan",
               }}
             />
             <Tab.Screen
@@ -92,4 +101,4 @@ export default function TabNavigator() {
     </View>
   );
 }
-
+

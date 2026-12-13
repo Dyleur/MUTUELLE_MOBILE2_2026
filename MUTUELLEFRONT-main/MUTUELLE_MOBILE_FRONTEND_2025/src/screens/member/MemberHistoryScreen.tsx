@@ -25,6 +25,7 @@ import { useMemberAccountByMemberId } from "../../hooks/useAccount"; // ✅ Repl
 import { useGlobalRefresh } from "../../hooks/useGlobalRefresh";
 import { useAssistanceTypes, useAssistances } from "../../hooks/useAssistance"; // ✅ Added hooks for assistance types and records
 import { ScreenHeader } from "../../components/ui";
+import { useDettesMembre } from "../../hooks/useOperations"; // Lot L16 — BF-21
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -272,6 +273,63 @@ const FinancialSummaryCard = ({
         {/* Situation Nette removed as requested */}
       </LinearGradient>
     </Animated.View>
+  );
+};
+
+/**
+ * Vue consolidée des dettes du membre — lot L16, besoin BF-21.
+ *
+ * Les quatre postes et leur total sont calculés par le serveur
+ * (GET /api/membres/{id}/dettes) : l'écran ne fait aucune addition.
+ */
+const DettesConsolideesCard = ({ membreId }: { membreId?: string | null }) => {
+  const { data: dettes, isLoading, isError } = useDettesMembre(membreId);
+
+  if (!membreId || isLoading) return null;
+
+  if (isError || !dettes) {
+    return (
+      <View style={styles.dettesCard}>
+        <Text style={styles.dettesTitre}>Mes dettes</Text>
+        <Text style={styles.dettesNote}>
+          Le détail de vos dettes n'a pas pu être lu pour le moment.
+        </Text>
+      </View>
+    );
+  }
+
+  const postes: { libelle: string; montant: number }[] = [
+    { libelle: "Inscription", montant: dettes.detteInscription },
+    { libelle: "Solidarité", montant: dettes.detteSolidarite },
+    { libelle: "Emprunt (reste dû)", montant: dettes.detteEmprunt },
+    { libelle: "Renflouement", montant: dettes.detteRenflouement },
+  ];
+
+  return (
+    <View style={styles.dettesCard}>
+      <View style={styles.dettesEntete}>
+        <Ionicons
+          name="document-text-outline"
+          size={20}
+          color={PREMIUM_THEME.colors.warning[600]}
+        />
+        <Text style={styles.dettesTitre}>Mes dettes</Text>
+      </View>
+
+      {postes.map((poste) => (
+        <View key={poste.libelle} style={styles.dettesLigne}>
+          <Text style={styles.dettesLibelle}>{poste.libelle}</Text>
+          <Text style={styles.dettesMontant}>{formatMoney(poste.montant, true)}</Text>
+        </View>
+      ))}
+
+      <View style={[styles.dettesLigne, styles.dettesLigneTotal]}>
+        <Text style={[styles.dettesLibelle, styles.dettesTexteFort]}>Total dû</Text>
+        <Text style={[styles.dettesMontant, styles.dettesTexteFort]}>
+          {formatMoney(dettes.total, true)}
+        </Text>
+      </View>
+    </View>
   );
 };
 
@@ -901,6 +959,9 @@ export default function MemberHistoryScreen() {
           situationNette={metrics.situationNette}
         />
 
+        {/* Vue consolidée des dettes — lot L16 (BF-21) */}
+        <DettesConsolideesCard membreId={user?.id ? String(user.id) : null} />
+
         {/* Recherche et filtres */}
         <SearchAndFilters
           searchText={searchText}
@@ -1098,6 +1159,55 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.7)',
     borderRadius: BORDER_RADIUS.lg,
     padding: SPACING.md,
+  },
+  dettesCard: {
+    backgroundColor: 'white',
+    borderRadius: BORDER_RADIUS.lg,
+    padding: SPACING.md,
+    marginHorizontal: SPACING.md,
+    marginBottom: SPACING.md,
+    borderWidth: 1,
+    borderColor: PREMIUM_THEME.colors.warning[50],
+  },
+  dettesEntete: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs,
+    marginBottom: SPACING.sm,
+  },
+  dettesTitre: {
+    fontSize: FONT_SIZES.md,
+    fontWeight: '600',
+    color: COLORS.textDark,
+  },
+  dettesNote: {
+    fontSize: FONT_SIZES.sm,
+    color: COLORS.textSecondary,
+  },
+  dettesLigne: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: SPACING.xs,
+  },
+  dettesLigneTotal: {
+    borderTopWidth: 1,
+    borderTopColor: COLORS.borderLight,
+    marginTop: SPACING.xs,
+    paddingTop: SPACING.sm,
+  },
+  dettesLibelle: {
+    fontSize: FONT_SIZES.sm,
+    color: COLORS.textSecondary,
+  },
+  dettesMontant: {
+    fontSize: FONT_SIZES.sm,
+    color: COLORS.textDark,
+    fontWeight: '500',
+  },
+  dettesTexteFort: {
+    color: COLORS.textDark,
+    fontWeight: '700',
   },
   summaryRow: {
     flexDirection: 'row',
