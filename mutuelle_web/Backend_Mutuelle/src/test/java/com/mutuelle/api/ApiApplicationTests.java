@@ -17,6 +17,7 @@ import com.mutuelle.api.service.RemboursementService;
 import com.mutuelle.api.repository.RemboursementRepository;
 import com.mutuelle.api.repository.ExerciceRepository;
 import com.mutuelle.api.service.ExerciceService;
+import com.mutuelle.api.service.ParametresGenerauxService;
 import com.mutuelle.api.dto.ExerciceCreationResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -74,6 +75,9 @@ class ApiApplicationTests {
 
     @Autowired
     private ExerciceService exerciceService;
+
+    @Autowired
+    private ParametresGenerauxService parametresGenerauxService;
 
     private Exercice exerciceEnCours;
 
@@ -879,6 +883,55 @@ class ApiApplicationTests {
 
         Membre apres = membreRepository.findById(membre.getId()).orElseThrow();
         assertEquals(0, apres.getDetteSolidarite().compareTo(new BigDecimal("110000")));
+    }
+
+    @Test
+    void testParametresMiseAJourPartielleEtBornes() {
+        ParametresGeneraux existing = parametresGenerauxRepository
+                .findBySingletonGuard((byte) 1)
+                .orElseThrow();
+
+        ParametresGeneraux partielle = ParametresGeneraux.builder()
+                .montantInscription(new BigDecimal("55000.00"))
+                .build();
+
+        ParametresGeneraux updated = parametresGenerauxService.updateParametres(partielle);
+        assertEquals(0, new BigDecimal("55000.00").compareTo(updated.getMontantInscription()));
+        assertEquals(12, updated.getNbMoisRenflouement());
+        assertEquals(0, new BigDecimal("150000.00").compareTo(updated.getMontantSolidarite()));
+
+        ParametresGeneraux invalide = ParametresGeneraux.builder()
+                .nbMoisRenflouement(25)
+                .build();
+        assertThrows(IllegalArgumentException.class,
+                () -> parametresGenerauxService.updateParametres(invalide));
+
+        ParametresGeneraux negatif = ParametresGeneraux.builder()
+                .montantSolidarite(new BigDecimal("-1.00"))
+                .build();
+        assertThrows(IllegalArgumentException.class,
+                () -> parametresGenerauxService.updateParametres(negatif));
+    }
+
+    @Test
+    void testSuppressionExerciceInterditeQuandEnCoursOuFerme() {
+        Exercice actif = Exercice.builder()
+                .id(UUID.randomUUID().toString())
+                .dateOuverture(LocalDateTime.now())
+                .statut("en cours")
+                .build();
+        actif = exerciceRepository.save(actif);
+        final String actifId = actif.getId();
+
+        assertThrows(IllegalStateException.class,
+                () -> exerciceService.supprimerExercice(actifId));
+
+        actif.setStatut("ferme");
+        actif.setDateFermeture(LocalDateTime.now());
+        actif = exerciceRepository.save(actif);
+
+        assertThrows(IllegalStateException.class,
+                () -> exerciceService.supprimerExercice(actifId));
     }
 
     @Test

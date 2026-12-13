@@ -141,4 +141,17 @@ public class ExerciceService {
 
         return saved;
     }
+
+    public void supprimerExercice(String id) {
+        Exercice exercice = exerciceRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Exercice introuvable."));
+
+        if ("en cours".equals(exercice.getStatut()) || "ferme".equals(exercice.getStatut())) {
+            throw new IllegalStateException(
+                    "Impossible de supprimer un exercice en cours ou déjà clôturé.");
+        }
+
+        exerciceRepository.delete(exercice);
+        log.info("[EXERCICE] Exercice supprimé (ID: {})", id);
+    }
 }

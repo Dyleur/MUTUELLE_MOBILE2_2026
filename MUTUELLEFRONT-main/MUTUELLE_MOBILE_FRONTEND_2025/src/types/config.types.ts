@@ -6,6 +6,12 @@ export interface MutuelleConfig {
   agapeAmountPerMember: number;
   loanPenaltyFixedAmount?: number;
   loanPenaltySessionThreshold?: number;
+  mensualiteRenflouement?: number;
+  nbMoisRenflouement?: number;
+  complementRenflouement?: number;
+  forfaitRenflouement?: number;
+  facteurEmprunt?: number;
+  dureeMaximaleEmprunt?: number;
   updatedAt?: string;
   updatedBy?: string;
   // Legacy aliases (keep for compatibility if needed)
