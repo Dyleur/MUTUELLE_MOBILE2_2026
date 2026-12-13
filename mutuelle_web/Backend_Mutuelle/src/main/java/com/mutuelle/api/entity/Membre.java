@@ -55,6 +55,17 @@ public class Membre {
     @Column(name = "mot_de_passe", nullable = false)
     private String motDePasse;
 
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @Column(name = "pin_hash", length = 100)
+    private String pinHash;
+
+    @Column(name = "pin_tentatives", nullable = false)
+    @Builder.Default
+    private Integer pinTentatives = 0;
+
+    @Column(name = "pin_verrouille_jusqua")
+    private LocalDateTime pinVerrouilleJusqua;
+
     @Column(name = "compte_verifie", nullable = false)
     @Builder.Default
     private Boolean compteVerifie = false;
