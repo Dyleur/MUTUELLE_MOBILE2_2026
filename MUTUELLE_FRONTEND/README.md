@@ -4,6 +4,8 @@ Application mobile et web de la Mutuelle des enseignants de l'École Polytechniq
 Design repris de `responsive-frontend-main`, porté en **Expo SDK 54** (React Native 0.81, TypeScript strict),
 **branché au backend** `../mutuelle_web/Backend_Mutuelle` (Spring Boot, Java 21, MySQL).
 
+> **Nouveau poste ?** Suivez [`../INSTALLATION.md`](../INSTALLATION.md) : la base se crée vide et le backend la remplit tout seul avec les données du projet.
+
 ## Démarrer
 
 ```bash
@@ -26,9 +28,8 @@ Après toute modification du `.env` : `npx expo start --clear`.
 
 ```bash
 cd ../mutuelle_web/Backend_Mutuelle
-export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
-export DB_HOST=localhost DB_PORT=3306 DB_NAME=<base> DB_USER=<utilisateur> DB_PASSWORD=<mot de passe>
-./mvnw spring-boot:run        # API sur http://localhost:8080
+./installer_base_locale.sh    # une seule fois : base vide + .env.local
+./demarrer_backend.sh         # sauvegarde puis démarrage, API sur http://localhost:8080
 ```
 
 Au premier démarrage, Flyway applique les migrations manquantes (V21, V22, V23, V30 : structure uniquement).

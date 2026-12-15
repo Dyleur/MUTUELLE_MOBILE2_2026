@@ -10,3 +10,6 @@ target/
 
 # Documents de cadrage fournis par l'encadrement : non redistribues par le depot
 docsIMP/*.pdf
+
+# Sauvegardes locales de la base (demarrer_backend.sh) : données personnelles, jamais committées
+backups/
