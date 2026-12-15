@@ -25,9 +25,11 @@ public class ParametresController {
     }
 
     @PutMapping
-    public ResponseEntity<ParametresGeneraux> updateParametres(@Valid @RequestBody ParametresGeneraux parametres) {
+    public ResponseEntity<?> updateParametres(@Valid @RequestBody ParametresGeneraux parametres) {
         try {
             return ResponseEntity.ok(service.updateParametres(parametres));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
         } catch (IllegalStateException e) {
             return ResponseEntity.notFound().build();
         }
