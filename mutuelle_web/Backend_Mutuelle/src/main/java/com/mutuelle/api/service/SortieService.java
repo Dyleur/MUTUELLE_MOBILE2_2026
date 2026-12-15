@@ -42,6 +42,14 @@ public class SortieService {
     @Autowired
     private ExerciceService exerciceService;
 
+    /**
+     * Journal des opérations (lot L16). Appelé uniquement lorsqu'une sortie est
+     * effectivement décaissée : jamais à la création de la demande, ni lors des
+     * étapes de décision intermédiaires.
+     */
+    @Autowired
+    private JournalOperationService journal;
+
     private String formatMontant(BigDecimal montant) {
         if (montant == null) {
             return "0 FCFA";
@@ -433,6 +441,30 @@ public class SortieService {
         log.info("[EMPRUNT - ENREGISTREMENT] Emprunt de {} créé pour {}, à rembourser (capital): {}, échéance: {}, créanciers: {}",
                 montantPret, sortie.getMembre().getCouriel(), montantARembourser, dateEcheance, listeCreatiers);
 
+        // Journal (lot L16) : écriture parente du décaissement, puis écriture
+        // fille pour l'intérêt retenu, conformément à la règle métier 4.3.2.
+        var ecriturePret = journal.enregistrer(
+                TypeOperation.PRET,
+                montantPret,
+                sortie.getMembre(),
+                sortie.getExercice(),
+                "sortie",
+                sortie.getId(),
+                "Emprunt décaissé");
+
+        if (interets.compareTo(BigDecimal.ZERO) > 0) {
+            journal.enregistrer(
+                    TypeOperation.INTERET,
+                    interets,
+                    null,
+                    sortie.getExercice(),
+                    null,
+                    "pret-interet",
+                    newPret.getId(),
+                    ecriturePret != null ? ecriturePret.getId() : null,
+                    "Intérêt retenu sur l'emprunt " + newPret.getId());
+        }
+
         Membre emprunteur = sortie.getMembre();
         BigDecimal detteActuelle = emprunteur.getDette() != null ? emprunteur.getDette() : BigDecimal.ZERO;
         emprunteur.setDette(detteActuelle.add(montantPret));
@@ -479,6 +511,15 @@ public class SortieService {
             BigDecimal caisseSolidarite = parametres.getCaisseSolidarites() != null ? parametres.getCaisseSolidarites() : BigDecimal.ZERO;
             parametres.setCaisseSolidarites(caisseSolidarite.subtract(sortie.getMontant()));
             parametresGenerauxRepository.save(parametres);
+            journal.enregistrer(
+                    TypeOperation.AIDE,
+                    sortie.getMontant(),
+                    sortie.getMembre(),
+                    sortie.getExercice(),
+                    "sortie",
+                    sortie.getId(),
+                    "Assistance versée : " + sortie.getRaison());
+
             log.info("[SORTIE - MISE À JOUR CAISSE] Montant de {} retiré de la caisse de solidarité. Nouveau solde caisse: {}",
                     sortie.getMontant(), parametres.getCaisseSolidarites());
         } else if (sortie.getRaison() != null && "retrait".equals(sortie.getRaison())) {
@@ -509,6 +550,15 @@ public class SortieService {
             membre.setEpargne(nouveauEpargne);
             membre.setInteret(nouveauInteret.setScale(2, RoundingMode.HALF_UP));
             membreRepository.save(membre);
+            journal.enregistrer(
+                    TypeOperation.RETRAIT,
+                    montantRetrait,
+                    membre,
+                    sortie.getExercice(),
+                    "sortie",
+                    sortie.getId(),
+                    "Retrait d'épargne versé");
+
             log.info("[SORTIE - RETRAIT MEMBRE] Membre {} : nouveau solde épargne = {}, nouveau solde intérêt = {}",
                     membre.getCouriel(), membre.getEpargne(), membre.getInteret());
         }

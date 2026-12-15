@@ -51,6 +51,13 @@ public class RemboursementService {
     @Autowired
     private ExerciceService exerciceService;
 
+    /**
+     * Journal des opérations (lot L16). Appelé à la validation d'un
+     * remboursement et à l'application d'une pénalité, jamais à la demande.
+     */
+    @Autowired
+    private JournalOperationService journal;
+
     public List<Pret> obtenirTousPrets() {
         return pretRepository.findAllByOrderByDatePretDesc();
     }
@@ -157,6 +164,15 @@ public class RemboursementService {
             pret.setStatut("non rembourse");
         }
         pretRepository.save(pret);
+
+        journal.enregistrer(
+                com.mutuelle.api.entity.TypeOperation.REMBOURSEMENT,
+                remboursement.getMontant(),
+                membre,
+                remboursement.getExercice(),
+                "remboursement",
+                remboursement.getId(),
+                "Remboursement validé de l'emprunt " + pret.getId());
 
         log.info("[NOTIFICATION - TRESORIER] Remboursement de {} validé pour le membre {}. Dette emprunt restante: {}. Caisse épargne mise à jour.",
                 remboursement.getMontant(), membre.getCouriel(), membre.getDette());
@@ -275,6 +291,15 @@ public class RemboursementService {
         BigDecimal caisseEpargnes = params.getCaisseEpargnes() != null ? params.getCaisseEpargnes() : BigDecimal.ZERO;
         params.setCaisseEpargnes(caisseEpargnes.subtract(montantADeduire));
         parametresGenerauxRepository.save(params);
+
+        journal.enregistrer(
+                com.mutuelle.api.entity.TypeOperation.PENALITE,
+                montantADeduire,
+                membre,
+                exerciceService.requireExerciceEnCours(),
+                "pret-penalite",
+                pretId,
+                "Pénalité de retard appliquée sur l'emprunt " + pretId);
 
         log.info("[PENALITE - APPLICATION] Pénalité de retard appliquée pour l'emprunt {} du membre {}. Montant déduit de l'épargne: {} (Pénalité fixe: {}, Intérêts de retard: {}). Épargne restante: {}.",
                 pretId, membre.getCouriel(), montantADeduire, penaliteFixe, interetCalcule, membre.getEpargne());
