@@ -157,6 +157,91 @@ class ApiApplicationTests {
     }
 
     @Test
+    void testInscriptionSoldéeDèsCréationMembre() {
+        CreateMembreRequest request = CreateMembreRequest.builder()
+                .nom("KETCHA")
+                .prenom("Joel")
+                .couriel("ketcha.joel@univ-yaounde1.cm")
+                .telephone("677000001")
+                .build();
+
+        Membre membre = membreService.enregistrerMembre(request);
+
+        assertTrue(membre.getInscriptionPayee());
+        assertEquals(0, membre.getDetteInscription().compareTo(BigDecimal.ZERO));
+
+        ParametresGeneraux params = parametresGenerauxRepository.findBySingletonGuard((byte) 1).orElseThrow();
+        assertEquals(0, params.getCaisseInscriptions().compareTo(new BigDecimal("50000.00")));
+    }
+
+    @Test
+    void testDésactivationPuisRéactivationMembre() {
+        CreateMembreRequest request = CreateMembreRequest.builder()
+                .nom("KETCHA")
+                .prenom("Joel")
+                .couriel("ketcha.lifecycle@univ-yaounde1.cm")
+                .telephone("677000003")
+                .build();
+
+        Membre membre = membreService.enregistrerMembre(request);
+        Membre desactive = membreService.desactiverMembre(membre.getId());
+
+        assertFalse(desactive.getActif());
+        assertEquals("Inactif", desactive.getEtat());
+        assertTrue(membreService.loginMembre(desactive.getCouriel(), "MonMot2Passe!").isEmpty());
+
+        Membre reactive = membreService.reactiverMembre(membre.getId());
+        assertTrue(reactive.getActif());
+        assertNotEquals("Inactif", reactive.getEtat());
+    }
+
+    @Test
+    void testChangementCourielAvecConfirmation() {
+        CreateMembreRequest request = CreateMembreRequest.builder()
+                .nom("NAMI")
+                .prenom("Joel")
+                .couriel("ketcha.old@univ-yaounde1.cm")
+                .telephone("677000004")
+                .build();
+
+        Membre membre = membreService.enregistrerMembre(request);
+        Membre demande = membreService.demanderChangementCouriel(
+                membre.getId(), "ketcha.new@univ-yaounde1.cm");
+
+        assertEquals("ketcha.new@univ-yaounde1.cm", demande.getCourielEnAttente());
+        assertEquals("ketcha.old@univ-yaounde1.cm", demande.getCouriel());
+
+        demande.setCodeConfirmationCouriel(passwordService.encode("123456"));
+        demande.setExpirationConfirmationCouriel(java.time.LocalDateTime.now().plusMinutes(10));
+        membreRepository.save(demande);
+
+        Membre confirme = membreService.confirmerChangementCouriel(membre.getId(), "123456");
+        assertEquals("ketcha.new@univ-yaounde1.cm", confirme.getCouriel());
+        assertNull(confirme.getCourielEnAttente());
+        assertNull(confirme.getCodeConfirmationCouriel());
+    }
+
+    @Test
+    void testCréationMembreRejetteDoublonTéléphone() {
+        CreateMembreRequest premier = CreateMembreRequest.builder()
+                .nom("NAMI")
+                .prenom("Joel")
+                .couriel("nami.joel@univ-yaounde1.cm")
+                .telephone("677000002")
+                .build();
+        membreService.enregistrerMembre(premier);
+
+        CreateMembreRequest doublon = CreateMembreRequest.builder()
+                .nom("AUTRE")
+                .prenom("Membre")
+                .couriel("autre.membre@univ-yaounde1.cm")
+                .telephone("677000002")
+                .build();
+
+        assertThrows(IllegalArgumentException.class, () -> membreService.enregistrerMembre(doublon));
+    }
+
+    @Test
     void testDemanderInscriptionAvecMontantIncorrect() {
         CreateMembreRequest request = CreateMembreRequest.builder()
                 .nom("CHANA")
@@ -225,9 +310,9 @@ class ApiApplicationTests {
         Membre membreMisAJour = membreRepository.findById(membre.getId()).orElseThrow();
         assertTrue(membreMisAJour.getInscriptionPayee());
 
-        // La caisse des inscriptions doit avoir augmenté de 750000.00
+        // La caisse contient 50 000 à la création, puis le versement accepté de 750 000.
         ParametresGeneraux params = parametresGenerauxRepository.findBySingletonGuard((byte) 1).orElseThrow();
-        assertEquals(0, params.getCaisseInscriptions().compareTo(new BigDecimal("750000.00")));
+        assertEquals(0, params.getCaisseInscriptions().compareTo(new BigDecimal("800000.00")));
     }
 
     @Test
@@ -254,9 +339,9 @@ class ApiApplicationTests {
         Membre membreMisAJour = membreRepository.findById(membre.getId()).orElseThrow();
         assertFalse(membreMisAJour.getInscriptionPayee());
 
-        // La caisse des inscriptions ne doit pas avoir augmenté
+        // L'inscription de 50 000 reste encaissée à la création; le versement refusé n'ajoute rien.
         ParametresGeneraux params = parametresGenerauxRepository.findBySingletonGuard((byte) 1).orElseThrow();
-        assertEquals(0, params.getCaisseInscriptions().compareTo(BigDecimal.ZERO));
+        assertEquals(0, params.getCaisseInscriptions().compareTo(new BigDecimal("50000.00")));
     }
 
     @Test

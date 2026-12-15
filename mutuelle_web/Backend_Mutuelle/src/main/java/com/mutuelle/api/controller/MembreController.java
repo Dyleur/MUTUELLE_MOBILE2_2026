@@ -1,6 +1,9 @@
 package com.mutuelle.api.controller;
 
 import com.mutuelle.api.dto.CreateMembreRequest;
+import com.mutuelle.api.dto.UpdateMembreRequest;
+import com.mutuelle.api.dto.ChangementCourielRequest;
+import com.mutuelle.api.dto.ConfirmationCourielRequest;
 import com.mutuelle.api.dto.ModifierMotDePasseRequest;
 import com.mutuelle.api.dto.LoginResponse;
 import com.mutuelle.api.entity.Membre;
@@ -34,12 +37,15 @@ public class MembreController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Membre> updateMembre(@PathVariable String id, @Valid @RequestBody Membre membre) {
+    public ResponseEntity<?> updateMembre(@PathVariable String id, @Valid @RequestBody UpdateMembreRequest membre) {
         try {
             Membre updated = membreService.updateMembre(id, membre);
             return ResponseEntity.ok(updated);
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.notFound().build();
+            return ResponseEntity.badRequest().body(LoginResponse.builder()
+                    .success(false)
+                    .message(e.getMessage())
+                    .build());
         }
     }
 
@@ -50,6 +56,48 @@ public class MembreController {
             return ResponseEntity.status(HttpStatus.CREATED).body(created);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(new com.mutuelle.api.dto.LoginResponse(false, e.getMessage(), null));
+        }
+    }
+
+    @PatchMapping("/{id}/desactiver")
+    public ResponseEntity<?> desactiverMembre(@PathVariable String id) {
+        try {
+            return ResponseEntity.ok(membreService.desactiverMembre(id));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(LoginResponse.builder()
+                    .success(false).message(e.getMessage()).build());
+        }
+    }
+
+    @PatchMapping("/{id}/reactiver")
+    public ResponseEntity<?> reactiverMembre(@PathVariable String id) {
+        try {
+            return ResponseEntity.ok(membreService.reactiverMembre(id));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(LoginResponse.builder()
+                    .success(false).message(e.getMessage()).build());
+        }
+    }
+
+    @PostMapping("/{id}/couriel/demande")
+    public ResponseEntity<?> demanderChangementCouriel(@PathVariable String id,
+                                                        @Valid @RequestBody ChangementCourielRequest request) {
+        try {
+            return ResponseEntity.ok(membreService.demanderChangementCouriel(id, request.getNouvelleCouriel()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(LoginResponse.builder()
+                    .success(false).message(e.getMessage()).build());
+        }
+    }
+
+    @PostMapping("/{id}/couriel/confirmer")
+    public ResponseEntity<?> confirmerChangementCouriel(@PathVariable String id,
+                                                        @Valid @RequestBody ConfirmationCourielRequest request) {
+        try {
+            return ResponseEntity.ok(membreService.confirmerChangementCouriel(id, request.getCode()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(LoginResponse.builder()
+                    .success(false).message(e.getMessage()).build());
         }
     }
 

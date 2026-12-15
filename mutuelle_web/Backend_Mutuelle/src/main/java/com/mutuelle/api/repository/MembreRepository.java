@@ -13,6 +13,7 @@ import java.util.Optional;
 @Repository
 public interface MembreRepository extends JpaRepository<Membre, String> {
     Optional<Membre> findByCouriel(String couriel);
+    Optional<Membre> findByTelephone(String telephone);
     long countByEtat(String etat);
     long countByEtatNot(String etat);
     boolean existsByDetteGreaterThan(BigDecimal val);
