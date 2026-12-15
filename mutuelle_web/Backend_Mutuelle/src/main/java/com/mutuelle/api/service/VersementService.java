@@ -34,6 +34,13 @@ public class VersementService {
     @Autowired
     private ExerciceService exerciceService;
 
+    /**
+     * Journal des opérations (lot L16). Appelé uniquement à l'acceptation d'un
+     * versement : une demande en attente ou refusée n'est jamais inscrite.
+     */
+    @Autowired
+    private JournalOperationService journal;
+
     public Versement demanderInscription(String membreId, BigDecimal montant) {
         Exercice exercice = exerciceService.requireExerciceEnCours();
         Membre membre = membreRepository.findById(membreId)
@@ -189,6 +196,15 @@ public class VersementService {
             parametres.setCaisseInscriptions(caisseActuelle.add(versement.getMontant()));
             parametresGenerauxRepository.save(parametres);
 
+            journal.enregistrer(
+                    TypeOperation.INSCRIPTION,
+                    versement.getMontant(),
+                    membre,
+                    versement.getExercice(),
+                    "versement",
+                    versement.getId(),
+                    "Paiement de l'inscription accepté");
+
             log.info("[NOTIFICATION - TRESORIER] Versement d'inscription d'un montant de {} accepté pour le membre {}. L'inscription est marquée comme payée et la caisse a été mise à jour.",
                     versement.getMontant(), membre.getCouriel());
         } else if (versement.getRaison() == RaisonVersement.solidarite) {
@@ -218,6 +234,15 @@ public class VersementService {
             parametres.setCaisseSolidarites(caisseActuelle.add(versement.getMontant()));
             parametresGenerauxRepository.save(parametres);
 
+            journal.enregistrer(
+                    TypeOperation.SOLIDARITE,
+                    versement.getMontant(),
+                    membre,
+                    versement.getExercice(),
+                    "versement",
+                    versement.getId(),
+                    "Tranche de solidarité acceptée");
+
             log.info("[NOTIFICATION - TRESORIER] Versement de solidarité d'un montant de {} accepté pour le membre {}. Dette restante: {}. Caisse solidarité mise à jour.",
                     versement.getMontant(), membre.getCouriel(), detteRestante);
         } else if (versement.getRaison() == RaisonVersement.epargne) {
@@ -238,6 +263,15 @@ public class VersementService {
             }
             parametres.setCaisseEpargnes(caisseActuelle.add(versement.getMontant()));
             parametresGenerauxRepository.save(parametres);
+
+            journal.enregistrer(
+                    TypeOperation.EPARGNE,
+                    versement.getMontant(),
+                    membre,
+                    versement.getExercice(),
+                    "versement",
+                    versement.getId(),
+                    "Dépôt d'épargne accepté");
 
             log.info("[NOTIFICATION - TRESORIER] Versement d'épargne d'un montant de {} accepté pour le membre {}. Épargne totale: {}. Caisse épargnes mise à jour.",
                     versement.getMontant(), membre.getCouriel(), membre.getEpargne());

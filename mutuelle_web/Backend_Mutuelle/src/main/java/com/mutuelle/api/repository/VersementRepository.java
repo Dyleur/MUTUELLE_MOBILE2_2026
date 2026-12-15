@@ -19,4 +19,5 @@ public interface VersementRepository extends JpaRepository<Versement, String> {
     List<Versement> findByRaisonOrderByDateVersementDesc(RaisonVersement raison);
 
     boolean existsByDescriptionContaining(String fragment);
+    boolean existsByMembreIdAndStatut(String membreId, StatutVersement statut);
 }

@@ -122,6 +122,19 @@ export const WEB_ENDPOINTS = {
   remboursements: "/api/remboursements",
   parametres: "/api/parametres",
   aidesParametres: "/api/aides-parametres",
+  // Journal des opérations et historique — lot L16 (BF-20, BF-21, BF-22)
+  operations: "/api/operations",
+  operationsDuMembre: (membreId: string) => `/api/operations/membre/${membreId}`,
+  operationById: (id: string) => `/api/operations/${id}`,
+  operationEcrituresFilles: (id: string) => `/api/operations/${id}/ecritures-filles`,
+  dettesDuMembre: (membreId: string) => `/api/membres/${membreId}/dettes`,
+
+  // Bilans et export — lot L12 (BF-14)
+  bilanGlobal: "/api/bilan/global",
+  bilanExercice: (exerciceId: string) => `/api/bilan/exercice/${exerciceId}`,
+  bilanSession: (sessionId: string) => `/api/bilan/session/${sessionId}`,
+  bilanExport: (portee: string, id: string) => `/api/bilan/${portee}/${id}/export`,
+
   soldeTotal: (membreId: string) => `/api/membres/${membreId}/solde-total`,
   eligiblePret: (membreId: string) => `/api/membres/${membreId}/eligible-pret`,
   eligibleAide: (membreId: string) => `/api/membres/${membreId}/eligible-aide`,

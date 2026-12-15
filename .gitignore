@@ -1,0 +1,12 @@
+# Fichiers d'IDE locaux, propres au poste de travail
+.idea/
+.vscode/
+
+# Dépendances installées
+node_modules/
+
+# Artefacts de build
+target/
+
+# Documents de cadrage fournis par l'encadrement : non redistribues par le depot
+docsIMP/*.pdf
