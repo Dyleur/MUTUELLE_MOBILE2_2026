@@ -1,13 +1,25 @@
 package com.mutuelle.api.service;
 
 import com.mutuelle.api.dto.CreateMembreRequest;
+import com.mutuelle.api.dto.UpdateMembreRequest;
 import com.mutuelle.api.entity.Membre;
+import com.mutuelle.api.entity.ParametresGeneraux;
 import com.mutuelle.api.repository.MembreRepository;
+import com.mutuelle.api.repository.ParametresGenerauxRepository;
+import com.mutuelle.api.repository.PretRepository;
+import com.mutuelle.api.repository.SortieRepository;
+import com.mutuelle.api.repository.VersementRepository;
+import com.mutuelle.api.entity.StatutSortie;
+import com.mutuelle.api.entity.StatutVersement;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.security.SecureRandom;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,6 +34,20 @@ public class MembreService {
     @Autowired
     private PasswordService passwordService;
 
+    @Autowired
+    private ParametresGenerauxRepository parametresGenerauxRepository;
+
+    @Autowired
+    private PretRepository pretRepository;
+
+    @Autowired
+    private VersementRepository versementRepository;
+
+    @Autowired
+    private SortieRepository sortieRepository;
+
+    private final SecureRandom secureRandom = new SecureRandom();
+
     public List<Membre> getAllMembres() {
         return membreRepository.findAll();
     }
@@ -34,6 +60,9 @@ public class MembreService {
         Optional<Membre> membreOpt = membreRepository.findByCouriel(email);
         if (membreOpt.isPresent()) {
             Membre membre = membreOpt.get();
+            if (Boolean.FALSE.equals(membre.getActif())) {
+                return Optional.empty();
+            }
             if (passwordService.matches(password, membre.getMotDePasse())) {
                 return Optional.of(membre);
             }
@@ -58,6 +87,39 @@ public class MembreService {
         return membreRepository.save(existing);
     }
 
+    @Transactional
+    public Membre updateMembre(String id, UpdateMembreRequest updated) {
+        Membre existing = membreRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Membre avec l'id " + id + " n'existe pas"));
+
+        if (updated.getNom() != null) existing.setNom(updated.getNom());
+        if (updated.getPrenom() != null) existing.setPrenom(updated.getPrenom());
+        if (updated.getCouriel() != null) {
+            membreRepository.findByCouriel(updated.getCouriel()).ifPresent(other -> {
+                if (!other.getId().equals(id)) {
+                    throw new IllegalArgumentException("Un membre utilise déjà cette adresse courriel");
+                }
+            });
+            existing.setCouriel(updated.getCouriel());
+        }
+        if (updated.getTelephone() != null) {
+            membreRepository.findByTelephone(updated.getTelephone()).ifPresent(other -> {
+                if (!other.getId().equals(id)) {
+                    throw new IllegalArgumentException("Un membre utilise déjà ce numéro de téléphone");
+                }
+            });
+            existing.setTelephone(updated.getTelephone());
+        }
+        if (updated.getPhoto() != null) existing.setPhoto(updated.getPhoto());
+        if (updated.getMotDePasse() != null && !updated.getMotDePasse().trim().isEmpty()) {
+            existing.setMotDePasse(passwordService.encode(updated.getMotDePasse()));
+            existing.setCompteVerifie(true);
+        }
+
+        return membreRepository.save(existing);
+    }
+
+    @Transactional
     public Membre createMembre(Membre membre) {
         if (membre.getMotDePasse() == null || membre.getMotDePasse().trim().isEmpty()) {
             throw new IllegalArgumentException("Le mot de passe est obligatoire pour la création d'un membre");
@@ -73,19 +135,35 @@ public class MembreService {
         if (membre.getSolidaritePayee() == null) {
             membre.setSolidaritePayee(false);
         }
-        if (membre.getInscriptionPayee() == null) {
-            membre.setInscriptionPayee(false);
-        }
+        membre.setInscriptionPayee(true);
+        membre.setActif(true);
+
+        ParametresGeneraux parametres = parametresGenerauxRepository.findBySingletonGuard((byte) 1)
+                .orElseThrow(() -> new IllegalStateException("Les paramètres généraux n'ont pas été initialisés"));
+        parametres.setCaisseInscriptions(
+                parametres.getCaisseInscriptions() == null
+                        ? parametres.getMontantInscription()
+                        : parametres.getCaisseInscriptions().add(parametres.getMontantInscription()));
+        parametresGenerauxRepository.save(parametres);
 
         return membreRepository.save(membre);
     }
 
+    @Transactional
     public Membre enregistrerMembre(CreateMembreRequest request) {
         if (membreRepository.findByCouriel(request.getCouriel()).isPresent()) {
             throw new IllegalArgumentException("Un membre avec l'adresse courriel " + request.getCouriel() + " existe déjà");
         }
+        if (membreRepository.findByTelephone(request.getTelephone()).isPresent()) {
+            throw new IllegalArgumentException("Un membre avec le téléphone " + request.getTelephone() + " existe déjà");
+        }
 
-        boolean isInscriptionPayee = request.getInscriptionPayee() != null ? request.getInscriptionPayee() : false;
+        ParametresGeneraux parametres = parametresGenerauxRepository.findBySingletonGuard((byte) 1)
+                .orElseThrow(() -> new IllegalStateException("Les paramètres généraux n'ont pas été initialisés"));
+        if (parametres.getMontantInscription() == null
+                || parametres.getMontantInscription().compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Le montant d'inscription configuré est invalide");
+        }
 
         Membre membre = Membre.builder()
                 .nom(request.getNom())
@@ -94,9 +172,10 @@ public class MembreService {
                 .telephone(request.getTelephone())
                 .photo(request.getPhoto())
                 .compteVerifie(false)
-                .inscriptionPayee(isInscriptionPayee)
+                .inscriptionPayee(true)
+                .actif(true)
                 .solidaritePayee(false)
-                .detteInscription(java.math.BigDecimal.ZERO)
+                .detteInscription(BigDecimal.ZERO)
                 .detteSolidarite(java.math.BigDecimal.ZERO)
                 .build();
 
@@ -105,9 +184,114 @@ public class MembreService {
 
         Membre saved = membreRepository.save(membre);
 
-        log.info("[SG - Enregistrement Membre] Identifiants générés pour {} : mot de passe = {}", request.getCouriel(), clearPassword);
+        parametres.setCaisseInscriptions(
+                parametres.getCaisseInscriptions() == null
+                        ? parametres.getMontantInscription()
+                        : parametres.getCaisseInscriptions().add(parametres.getMontantInscription()));
+        parametresGenerauxRepository.save(parametres);
+
+        log.info("[SG - Enregistrement Membre] Identifiants générés pour {} : inscription payée de {} FCFA", 
+                request.getCouriel(), parametres.getMontantInscription());
 
         return saved;
+    }
+
+    @Transactional
+    public Membre desactiverMembre(String id) {
+        Membre membre = membreRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Membre avec l'id " + id + " n'existe pas"));
+
+        if (Boolean.FALSE.equals(membre.getActif())) {
+            throw new IllegalArgumentException("Ce membre est déjà désactivé");
+        }
+
+        if (positive(membre.getDette())
+                || positive(membre.getDetteInscription())
+                || positive(membre.getDetteSolidarite())
+                || pretRepository.existsByMembreIdAndStatut(id, "non rembourse")
+                || versementRepository.existsByMembreIdAndStatut(id, StatutVersement.en_attente)
+                || sortieRepository.findByMembreId(id).stream()
+                        .anyMatch(sortie -> sortie.getStatut() != StatutSortie.recue_par_membre
+                                && sortie.getStatut() != StatutSortie.accepte_par_sg_refuse_par_tr
+                                && sortie.getStatut() != StatutSortie.refuse_par_sg_accepte_par_tr
+                                && sortie.getStatut() != StatutSortie.refuse_par_sg_refuse_par_tr)) {
+            throw new IllegalArgumentException("Désactivation refusée : le membre possède des engagements ou demandes financiers ouverts");
+        }
+
+        membre.setActif(false);
+        membre.setEtat("Inactif");
+        Membre saved = membreRepository.save(membre);
+        log.info("[NOTIFICATION - MEMBRE] Compte désactivé pour {} (ID: {})", saved.getCouriel(), saved.getId());
+        return saved;
+    }
+
+    @Transactional
+    public Membre reactiverMembre(String id) {
+        Membre membre = membreRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Membre avec l'id " + id + " n'existe pas"));
+        if (Boolean.TRUE.equals(membre.getActif())) {
+            throw new IllegalArgumentException("Ce membre est déjà actif");
+        }
+        membre.setActif(true);
+        membre.mettreAJourEtat();
+        Membre saved = membreRepository.save(membre);
+        log.info("[NOTIFICATION - MEMBRE] Compte réactivé pour {} (ID: {})", saved.getCouriel(), saved.getId());
+        return saved;
+    }
+
+    @Transactional
+    public Membre demanderChangementCouriel(String id, String nouvelleCouriel) {
+        Membre membre = membreRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Membre avec l'id " + id + " n'existe pas"));
+        if (nouvelleCouriel.equalsIgnoreCase(membre.getCouriel())) {
+            throw new IllegalArgumentException("La nouvelle adresse courriel est identique à l'adresse actuelle");
+        }
+        if (membreRepository.findByCouriel(nouvelleCouriel).isPresent()
+                || (membre.getCourielEnAttente() != null
+                        && membreRepository.findByCouriel(nouvelleCouriel).isPresent())) {
+            throw new IllegalArgumentException("Cette adresse courriel est déjà utilisée");
+        }
+
+        String code = String.format("%06d", secureRandom.nextInt(1_000_000));
+        membre.setCourielEnAttente(nouvelleCouriel);
+        membre.setCodeConfirmationCouriel(passwordService.encode(code));
+        membre.setExpirationConfirmationCouriel(LocalDateTime.now().plusMinutes(15));
+        Membre saved = membreRepository.save(membre);
+        log.info("[NOTIFICATION - MEMBRE] Code de confirmation d'adresse généré pour {} : {}", nouvelleCouriel, code);
+        return saved;
+    }
+
+    @Transactional
+    public Membre confirmerChangementCouriel(String id, String code) {
+        Membre membre = membreRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Membre avec l'id " + id + " n'existe pas"));
+        if (membre.getCourielEnAttente() == null
+                || membre.getCodeConfirmationCouriel() == null
+                || membre.getExpirationConfirmationCouriel() == null) {
+            throw new IllegalArgumentException("Aucun changement d'adresse courriel n'est en attente");
+        }
+        if (membre.getExpirationConfirmationCouriel().isBefore(LocalDateTime.now())) {
+            throw new IllegalArgumentException("Le code de confirmation a expiré");
+        }
+        if (!passwordService.matches(code, membre.getCodeConfirmationCouriel())) {
+            throw new IllegalArgumentException("Le code de confirmation est invalide");
+        }
+        String nouvelleCouriel = membre.getCourielEnAttente();
+        if (membreRepository.findByCouriel(nouvelleCouriel).isPresent()) {
+            throw new IllegalArgumentException("Cette adresse courriel est déjà utilisée");
+        }
+
+        membre.setCouriel(nouvelleCouriel);
+        membre.setCourielEnAttente(null);
+        membre.setCodeConfirmationCouriel(null);
+        membre.setExpirationConfirmationCouriel(null);
+        Membre saved = membreRepository.save(membre);
+        log.info("[NOTIFICATION - MEMBRE] Adresse courriel confirmée pour le membre {}", saved.getId());
+        return saved;
+    }
+
+    private boolean positive(BigDecimal value) {
+        return value != null && value.compareTo(BigDecimal.ZERO) > 0;
     }
 
     public Membre modifierMotDePasse(String id, String nouveauMotDePasse) {
