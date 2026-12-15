@@ -1,0 +1,84 @@
+import React from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { useNavigation } from "@react-navigation/native";
+import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { useQuery } from "@tanstack/react-query";
+import { AsyncContent, Badge, Banner, BottomNote, Icon, KeyValue, Panel, PanelHeading, PendingContractBadge, ScreenHeader, StatCard, toneForEtat } from "../../components/ui";
+import { Page } from "../../components/layout/Page";
+import { COLORS, TYPOGRAPHY } from "../../theme/tokens";
+import { useResponsive } from "../../theme/useResponsive";
+import { membresApi, operationsApi } from "../../services/api";
+import { useSession } from "../../session/SessionContext";
+import { OperationsTable } from "../shared/OperationsTable";
+import type { AppStackParamList } from "../../navigation/types";
+import { amount, date, etatLabel, fcfa } from "../../utils/format";
+
+/**
+ * Espace membre (mon-espace du design) : GET /api/membres/{id}, /solde-total, /dettes, /prets,
+ * GET /api/operations/membre/{id}. Aucune action d'écriture hors profil (règle des 4 acteurs).
+ */
+export default function MemberHomeScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
+  const { user } = useSession();
+  const { statColumns, twoColumns } = useResponsive();
+  const id = user?.membreId ?? "";
+  const me = useQuery({ queryKey: ["membre", id], queryFn: () => membresApi.lire(id), enabled: !!id });
+  const solde = useQuery({ queryKey: ["solde", id], queryFn: () => membresApi.soldeTotal(id), enabled: !!id });
+  const dettes = useQuery({ queryKey: ["dettes", id], queryFn: () => membresApi.dettes(id), enabled: !!id });
+  const prets = useQuery({ queryKey: ["prets", "membre", id], queryFn: () => membresApi.prets(id), enabled: !!id });
+  const ops = useQuery({ queryKey: ["operations", "membre", id], queryFn: () => operationsApi.duMembre(id), enabled: !!id });
+  const enCours = (prets.data ?? []).find((p) => p.statut !== "rembourse");
+  const recent = (ops.data ?? []).slice().sort((a, b) => (b.dateOperation ?? "").localeCompare(a.dateOperation ?? "")).slice(0, 5);
+
+  return (
+    <Page>
+      <ScreenHeader breadcrumb={["Espace membre", "Mon tableau de bord"]} eyebrow="MON ESPACE PERSONNEL" live
+        title={`Bonjour, ${user?.firstName ?? ""} ✦`} subtitle="Votre épargne, vos contributions et vos projets, en toute clarté."
+        actions={me.data?.etat ? <Badge label={`Membre ${etatLabel(me.data.etat).toLowerCase()}`} tone={toneForEtat(me.data.etat)} /> : undefined} />
+      <Banner title="Votre solidarité fait la différence." text="Merci de contribuer à l'avenir de notre communauté." />
+
+      <AsyncContent isLoading={solde.isLoading || dettes.isLoading} error={solde.error || dettes.error} onRetry={() => { solde.refetch(); dettes.refetch(); }}>
+        <View style={[styles.grid, { marginTop: 22 }]}>
+          {[
+            <StatCard key="e" label="Mon épargne" value={amount(solde.data?.epargne)} icon="briefcase" tone="mint" trend={`Intérêts : ${amount(solde.data?.interet)} FCFA`} sub={`Solde total ${fcfa(solde.data?.soldeTotal)}`} neutral />,
+            <StatCard key="p" label="Mon emprunt en cours" value={amount(enCours?.montantARembourser ?? 0)} icon="credit-card" tone="blue"
+              trend={enCours ? `Échéance le ${date(enCours.dateEcheance)}` : "Aucun emprunt"} sub={enCours ? `Prêt de ${fcfa(enCours.montant)}` : "Vous n'avez pas d'emprunt en cours"} neutral />,
+            <StatCard key="d" label="Mes dettes" value={amount(dettes.data?.total)} icon="alert-circle" tone="peach" trend="Solidarité, renflouement, emprunt" sub="Montant total dû, calculé par le serveur" neutral />,
+          ].map((c, i) => <View key={i} style={{ width: `${100 / Math.min(3, statColumns)}%`, padding: 7 }}>{c}</View>)}
+        </View>
+      </AsyncContent>
+
+      <View style={[styles.row, !twoColumns && { flexDirection: "column" }]}>
+        <Panel style={[{ flex: 1.8, minWidth: 0 }, !twoColumns && { width: "100%" }]}>
+          <PanelHeading title="Mon historique" subtitle="Mes dernières opérations validées."
+            right={<Text style={styles.link} onPress={() => navigation.navigate("Historique")}>Tout voir</Text>} />
+          <AsyncContent isLoading={ops.isLoading} error={ops.error} onRetry={() => ops.refetch()} isEmpty={recent.length === 0}
+            emptyTitle="Aucune opération pour le moment">
+            <OperationsTable rows={recent} showMember={false} allowDetail={false} />
+          </AsyncContent>
+        </Panel>
+        <Panel padded style={[{ flex: 1, minWidth: 0 }, !twoColumns && { width: "100%" }]}>
+          <Icon name="shield" size={26} color={COLORS.primary} />
+          <Text style={[TYPOGRAPHY.h2, { marginTop: 16 }]}>Mes contributions</Text>
+          <KeyValue label="Inscription" value={me.data?.inscriptionPayee ? "Réglée" : `Reste ${fcfa(dettes.data?.detteInscription)}`} />
+          <KeyValue label="Solidarité" value={me.data?.solidaritePayee ? "À jour" : `Reste ${fcfa(dettes.data?.detteSolidarite)}`} />
+          <KeyValue label="Renflouement" value={fcfa(dettes.data?.detteRenflouement)} />
+          <KeyValue label="Emprunt" value={fcfa(dettes.data?.detteEmprunt)} />
+          <View style={styles.session}>
+            <Text style={styles.muted}>Session en cours</Text>
+            <PendingContractBadge />
+          </View>
+        </Panel>
+      </View>
+      <BottomNote text="Votre espace personnel : les informations affichées proviennent directement du serveur de la mutuelle." />
+    </Page>
+  );
+}
+
+const styles = StyleSheet.create({
+  grid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -7 },
+  row: { flexDirection: "row", gap: 16, marginTop: 16, alignItems: "flex-start" },
+  link: { fontFamily: "Inter-Medium", fontSize: 12, color: COLORS.primary, padding: 8 },
+  muted: { ...TYPOGRAPHY.small, color: COLORS.mutedForeground },
+  session: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 16 },
+});

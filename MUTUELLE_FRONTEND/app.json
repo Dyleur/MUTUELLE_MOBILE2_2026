@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "Mutuelle ENSPY",
+    "slug": "mutuelle-enspy",
+    "version": "1.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": { "supportsTablet": true },
+    "android": { "edgeToEdgeEnabled": true, "usesCleartextTraffic": true },
+    "web": { "bundler": "metro", "favicon": "./assets/favicon.png" },
+    "plugins": ["expo-secure-store", "expo-font"]
+  }
+}

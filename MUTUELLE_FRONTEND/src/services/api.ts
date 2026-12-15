@@ -1,0 +1,115 @@
+/**
+ * Services par domaine : une fonction = une route du contrat (src/api/contract.ts).
+ * Aucun calcul financier ici : on transmet et on relit ce que le serveur calcule.
+ */
+import { callRoute } from "../api/client";
+import type {
+  BilanResponse, DettesResponse, EligibilityResponse, Exercice, LoginResponse, Membre, OperationResponse,
+  ParametresAide, ParametresGeneraux, Pret, Poste, RaisonVersement, Remboursement, Sortie, SoldeTotalResponse, Versement,
+} from "../types";
+
+const id = (value: string) => ({ id: value });
+const membreId = (value: string) => ({ membreId: value });
+
+export const authApi = {
+  loginMembre: (login: string, password: string) =>
+    callRoute<LoginResponse<Membre>>("loginMembre", { body: { login, password } }),
+  loginAdministration: (login: string, password: string) =>
+    callRoute<LoginResponse<Poste>>("loginAdministration", { body: { login, password } }),
+};
+
+export const membresApi = {
+  lister: () => callRoute<Membre[]>("membres"),
+  lire: (mid: string) => callRoute<Membre>("membre", { params: id(mid) }),
+  creer: (body: { nom: string; prenom: string; couriel: string; telephone: string; inscriptionPayee?: boolean }) =>
+    callRoute<Membre>("creerMembre", { body }),
+  modifier: (mid: string, body: { nom: string; prenom: string; couriel: string; telephone: string; photo?: string | null }) =>
+    callRoute<Membre>("modifierMembre", { params: id(mid), body }),
+  desactiver: (mid: string) => callRoute("desactiverMembre", { params: id(mid) }),
+  reactiver: (mid: string) => callRoute("reactiverMembre", { params: id(mid) }),
+  demanderCouriel: (mid: string, nouvelleCouriel: string) =>
+    callRoute("demandeCouriel", { params: id(mid), body: { nouvelleCouriel } }),
+  confirmerCouriel: (mid: string, code: string) => callRoute("confirmerCouriel", { params: id(mid), body: { code } }),
+  modifierMotDePasse: (mid: string, ancienMotDePasse: string, nouveauMotDePasse: string) =>
+    callRoute("modifierMotDePasse", { params: id(mid), body: { ancienMotDePasse, nouveauMotDePasse } }),
+  dettes: (mid: string) => callRoute<DettesResponse>("dettesMembre", { params: id(mid) }),
+  soldeTotal: (mid: string) => callRoute<SoldeTotalResponse>("soldeTotal", { params: membreId(mid) }),
+  sorties: (mid: string) => callRoute<Sortie[]>("sortiesMembre", { params: membreId(mid) }),
+  prets: (mid: string) => callRoute<Pret[]>("pretsMembre", { params: membreId(mid) }),
+  eligibiliteAide: (mid: string) => callRoute<EligibilityResponse>("eligibleAide", { params: membreId(mid) }),
+  eligibilitePret: (mid: string) => callRoute<EligibilityResponse>("eligiblePret", { params: membreId(mid) }),
+};
+
+export const versementsApi = {
+  lister: (raison?: RaisonVersement) => callRoute<Versement[]>("versements", { query: { raison } }),
+  duMembre: (mid: string, raison?: RaisonVersement) =>
+    callRoute<Versement[]>("versementsMembre", { params: membreId(mid), query: { raison } }),
+  enAttente: () => callRoute<Versement[]>("versementsEnAttente"),
+  inscription: (mid: string, montant: number) => callRoute("versementInscription", { body: { membreId: mid, montant } }),
+  solidarite: (mid: string, montant: number) => callRoute("versementSolidarite", { body: { membreId: mid, montant } }),
+  epargne: (mid: string, montant: number) => callRoute("versementEpargne", { body: { membreId: mid, montant } }),
+  accepter: (vid: string) => callRoute("accepterVersement", { params: id(vid) }),
+  refuser: (vid: string) => callRoute("refuserVersement", { params: id(vid) }),
+};
+
+export const sortiesApi = {
+  lister: () => callRoute<Sortie[]>("sorties"),
+  enAttentePremierNiveau: () => callRoute<Sortie[]>("sortiesEnAttenteSg"),
+  enAttenteSecondNiveau: () => callRoute<Sortie[]>("sortiesEnAttenteTr"),
+  demandePret: (mid: string, montant: number) => callRoute("demandePret", { body: { membreId: mid, montant } }),
+  demandeRetrait: (mid: string, montant: number) => callRoute("demandeRetrait", { body: { membreId: mid, montant } }),
+  demandeAide: (mid: string, typeAide: string) => callRoute("demandeAide", { body: { membreId: mid, typeAide } }),
+  accepterPremierNiveau: (sid: string) => callRoute("accepterSg", { params: id(sid) }),
+  refuserPremierNiveau: (sid: string) => callRoute("refuserSg", { params: id(sid) }),
+  accepterSecondNiveau: (sid: string) => callRoute("accepterTr", { params: id(sid) }),
+  refuserSecondNiveau: (sid: string) => callRoute("refuserTr", { params: id(sid) }),
+  confirmerMembre: (sid: string) => callRoute("confirmerMembre", { params: id(sid) }),
+};
+
+export const pretsApi = {
+  lister: () => callRoute<Pret[]>("prets"),
+  remboursements: (pid: string) => callRoute<Remboursement[]>("remboursementsPret", { params: id(pid) }),
+  appliquerPenalite: (pid: string) => callRoute("appliquerPenalite", { params: id(pid) }),
+  verifierEcheances: () => callRoute("verifierEcheances"),
+};
+
+export const remboursementsApi = {
+  enAttente: () => callRoute<Remboursement[]>("remboursementsEnAttente"),
+  creer: (pretId: string, montant: number) => callRoute("creerRemboursement", { body: { pretId, montant } }),
+  valider: (rid: string) => callRoute("validerRemboursement", { params: id(rid) }),
+  refuser: (rid: string) => callRoute("refuserRemboursement", { params: id(rid) }),
+};
+
+export const exercicesApi = {
+  lister: () => callRoute<Exercice[]>("exercices"),
+  enCours: () => callRoute<Exercice>("exerciceEnCours"),
+  ouvrir: () => callRoute("ouvrirExercice"),
+  ouvrirForce: () => callRoute("ouvrirExerciceForce"),
+  cloturer: () => callRoute("cloturerExercice"),
+};
+
+export const parametresApi = {
+  lire: () => callRoute<ParametresGeneraux>("parametres"),
+  modifier: (p: ParametresGeneraux) => callRoute<ParametresGeneraux>("modifierParametres", { body: p }),
+};
+
+export const aidesApi = {
+  types: () => callRoute<ParametresAide[]>("typesAide"),
+  creer: (typeAide: string, montant: number) => callRoute<ParametresAide>("creerTypeAide", { body: { typeAide, montant } }),
+  modifier: (aid: string, typeAide: string, montant: number) =>
+    callRoute<ParametresAide>("modifierTypeAide", { params: id(aid), body: { id: aid, typeAide, montant } }),
+  supprimer: (aid: string) => callRoute("supprimerTypeAide", { params: id(aid) }),
+};
+
+export const bilansApi = {
+  global: () => callRoute<BilanResponse>("bilanGlobal"),
+  exercice: (eid: string) => callRoute<BilanResponse>("bilanExercice", { params: id(eid) }),
+};
+
+export const operationsApi = {
+  journal: (filtres: { type?: string; sens?: string; exerciceId?: string } = {}) =>
+    callRoute<OperationResponse[]>("operations", { query: filtres }),
+  duMembre: (mid: string) => callRoute<OperationResponse[]>("operationsMembre", { params: membreId(mid) }),
+  lire: (oid: string) => callRoute<OperationResponse>("operation", { params: id(oid) }),
+  ecrituresFilles: (oid: string) => callRoute<OperationResponse[]>("ecrituresFilles", { params: id(oid) }),
+};

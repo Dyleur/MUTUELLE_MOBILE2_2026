@@ -33,3 +33,7 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Identifiants locaux de la base (script demarrer_backend.sh)
+.env.local
+backups/

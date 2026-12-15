@@ -1,0 +1,15 @@
+import type { FeatureKey } from "./featureRegistry";
+
+/** Une seule pile ; chaque écran est enveloppé dans la coque Workspace. */
+export type AppStackParamList = {
+  Accueil: undefined;
+  Hub: undefined;
+  Historique: undefined;
+  Assistant: undefined;
+  Profil: undefined;
+  Feature: { key: FeatureKey };
+};
+
+export type AuthStackParamList = { Login: undefined };
+
+export type NavKey = Exclude<keyof AppStackParamList, "Feature">;
