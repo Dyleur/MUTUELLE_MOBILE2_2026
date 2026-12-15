@@ -1,0 +1,22 @@
+# Blueprint Render — backend Spring Boot (Java 21, Docker).
+# La base MySQL est hébergée chez Aiven (Render ne propose pas MySQL) : voir DEPLOIEMENT.md.
+services:
+  - type: web
+    name: mutuelle-api
+    runtime: docker
+    plan: free
+    branch: DEFO
+    rootDir: mutuelle_web/Backend_Mutuelle
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/hello
+    autoDeploy: true
+    envVars:
+      # URL JDBC complète de la base Aiven, ex. :
+      # jdbc:mysql://<hote>.aivencloud.com:<port>/defaultdb?sslMode=REQUIRED&serverTimezone=UTC
+      - key: DB_URL
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false

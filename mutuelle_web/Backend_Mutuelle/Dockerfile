@@ -14,5 +14,7 @@ WORKDIR /app
 RUN addgroup --system spring && adduser --system spring --ingroup spring
 USER spring:spring
 COPY --from=build /app/target/*.jar app.jar
+# Mémoire adaptée aux petites instances (offre gratuite de Render : 512 Mo).
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+UseSerialGC"
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]

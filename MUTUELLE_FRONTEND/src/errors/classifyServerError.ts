@@ -5,13 +5,13 @@
  *  - invalid   : entrée invalide (400 avec erreurs de champ / `details`)
  *  - business  : refus métier (409, 422, `success:false`, 404, route non publiée)
  *  - forbidden : droit insuffisant (401, 403, écriture tentée en lecture seule)
- *  - outage    : panne (pas de réponse, délai dépassé, 5xx, API non configurée)
+ *  - outage    : panne (pas de réponse, délai dépassé, 5xx)
  *
  * Lit le format d'erreur cible du contrat (§5 : code, message, details, horodatage)
  * ainsi que la forme actuelle du backend ({ success: false, message }).
  * Présentation uniquement : aucune règle métier ici.
  */
-import { ApiNotConfiguredError, RouteNotPublishedError } from "../api/client";
+import { RouteNotPublishedError } from "../api/client";
 
 export type ServerErrorKind = "invalid" | "business" | "forbidden" | "outage";
 
@@ -103,9 +103,6 @@ export function classifyServerError(error: unknown): ClassifiedError {
 
   if (err && typeof err === "object" && "kind" in err && "fieldErrors" in err) {
     return err as ClassifiedError;
-  }
-  if (error instanceof ApiNotConfiguredError) {
-    return build("outage", "L'adresse du serveur n'est pas configurée (EXPO_PUBLIC_API_BASE_URL).", { retryable: false });
   }
   if (error instanceof RouteNotPublishedError) {
     return build("business", "Cette fonction attend la publication de sa route au contrat API.");

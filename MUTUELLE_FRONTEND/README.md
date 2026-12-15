@@ -6,6 +6,8 @@ Design repris de `responsive-frontend-main`, porté en **Expo SDK 54** (React Na
 
 > **Nouveau poste ?** Suivez [`../INSTALLATION.md`](../INSTALLATION.md) : la base se crée vide et le backend la remplit tout seul avec les données du projet.
 
+> **Mise en ligne ?** Voir [`../DEPLOIEMENT.md`](../DEPLOIEMENT.md) (Vercel pour ce frontend, Render pour le backend, Aiven pour MySQL).
+
 ## Démarrer
 
 ```bash
@@ -19,8 +21,9 @@ npx expo start              # téléphone : scanner le QR code avec Expo Go (SDK
 
 | Usage | Valeur |
 |---|---|
-| Navigateur sur le même PC | `EXPO_PUBLIC_API_BASE_URL=http://localhost:8080` |
+| Navigateur sur le même PC | vide, ou `EXPO_PUBLIC_API_BASE_URL=http://localhost:8080` (valeur par défaut) |
 | Téléphone (Expo Go, même Wi-Fi) | `EXPO_PUBLIC_API_BASE_URL=http://<IP_DU_PC>:8080` (ex. `http://192.168.220.12:8080`) |
+| En ligne (Vercel) | `EXPO_PUBLIC_API_BASE_URL=https://<service>.onrender.com`, saisie dans Vercel |
 
 Après toute modification du `.env` : `npx expo start --clear`.
 

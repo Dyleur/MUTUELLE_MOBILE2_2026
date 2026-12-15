@@ -73,4 +73,6 @@ mysql -u root -p -e "DROP DATABASE mutuelle_db_test;"
 | Connexion impossible depuis l'application (« Service injoignable ») | Le backend n'est pas démarré, ou `.env` du frontend pointe vers une mauvaise adresse ; relancer `npx expo start --clear` après toute modification du `.env`. |
 | Port 8080 ou 19006 déjà utilisé | Arrêter l'autre programme (`ss -ltnp | grep 8080`). |
 
+Mise en ligne (Vercel, Render, Aiven) : [`DEPLOIEMENT.md`](DEPLOIEMENT.md).
+
 Plus de détails : `MUTUELLE_FRONTEND/README.md`, `MUTUELLE_FRONTEND/docs/` (navigation, contrat API, recette).
