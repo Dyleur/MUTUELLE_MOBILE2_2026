@@ -177,10 +177,8 @@ export default function AdminDashboardScreen() {
     const itemName = item.name || item.nom || "";
     try {
       if (statusModalType === "session") {
-        // Aucune route de session au contrat : l'action est portée par l'écran Sessions.
-        navigation.navigate("Sessions" as never);
-        setStatusModalVisible(false);
-        return;
+        // La base réelle ne contient pas de sessions : aucun endpoint appelé.
+        throw new Error("Non disponible avec cette base réelle");
       } else {
         await updateExerciceStatus(
           id,
@@ -559,9 +557,11 @@ export default function AdminDashboardScreen() {
               ) : (
                 <View style={styles.cardContent}>
                   <Text style={styles.cardEmptyText}>Aucune session</Text>
-                  <TouchableOpacity style={styles.createButton} onPress={() => navigation.navigate("Sessions" as never)}>
-                    <Text style={styles.createButtonText}>{canWrite ? "Gérer" : "Voir"}</Text>
-                  </TouchableOpacity>
+                  {canWrite && (
+                    <TouchableOpacity style={styles.createButton} onPress={() => setShowSessionModal(true)}>
+                      <Text style={styles.createButtonText}>Créer</Text>
+                    </TouchableOpacity>
+                  )}
                 </View>
               )}
             </View>
@@ -571,7 +571,7 @@ export default function AdminDashboardScreen() {
         {/* Modules de gestion */}
         {(canWrite || isReadOnly) && (
           <View style={styles.modulesContainer}>
-            <Text style={styles.sectionTitle}>{canWrite ? "Gestion Mutuelle" : "Consultation des modules"}</Text>
+            <Text style={styles.sectionTitle}>Gestion Mutuelle</Text>
             <View style={styles.modulesGrid}>
               {navigationModules.map((module) => (
                 <TouchableOpacity
@@ -608,7 +608,7 @@ export default function AdminDashboardScreen() {
                 </LinearGradient>
               </TouchableOpacity>
 
-              <TouchableOpacity style={[styles.newActionCard, { marginTop: SPACING.md }]} onPress={() => navigation.navigate("Sessions" as never)} activeOpacity={0.9}>
+              <TouchableOpacity style={[styles.newActionCard, { marginTop: SPACING.md }]} onPress={() => setShowSessionModal(true)} activeOpacity={0.9}>
                 <LinearGradient colors={["#4361EE", "#3A86FF"]} style={styles.newActionGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
                   <View style={styles.actionIconContainer}><Ionicons name="add-circle" size={24} color="white" /></View>
                   <View style={styles.actionTextContainer}>
@@ -625,7 +625,7 @@ export default function AdminDashboardScreen() {
             <>
               <Text style={[styles.sectionTitle, { marginTop: SPACING.xl }]}>Gestion Rapide</Text>
               
-              <TouchableOpacity style={styles.newActionCard} onPress={() => navigation.navigate("Sessions" as never)} activeOpacity={0.9}>
+              <TouchableOpacity style={styles.newActionCard} onPress={openSessionStatusModal} activeOpacity={0.9}>
                 <LinearGradient colors={["#38A3A5", "#57CC99"]} style={styles.newActionGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
                   <View style={styles.actionIconContainer}><Ionicons name="time" size={24} color="white" /></View>
                   <View style={styles.actionTextContainer}>
@@ -650,12 +650,12 @@ export default function AdminDashboardScreen() {
           )}
 
           {(canWrite || isReadOnly) && (
-            <TouchableOpacity style={[styles.newActionCard, { marginTop: SPACING.md }]} onPress={() => navigation.navigate("Bilans" as never)} activeOpacity={0.9}>
+            <TouchableOpacity style={[styles.newActionCard, { marginTop: SPACING.md }]} onPress={() => setShowExportModal(true)} activeOpacity={0.9}>
               <LinearGradient colors={["#F59E0B", "#D97706"]} style={styles.newActionGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
                 <View style={styles.actionIconContainer}><Ionicons name="document-text" size={24} color="white" /></View>
                 <View style={styles.actionTextContainer}>
-                  <Text style={styles.actionTitle}>Bilans financiers</Text>
-                  <Text style={styles.actionSubtitle}>Bilans de session et d'exercice</Text>
+                  <Text style={styles.actionTitle}>Exporter Bilan Financier</Text>
+                  <Text style={styles.actionSubtitle}>Générer un rapport PDF complet</Text>
                 </View>
                 <Ionicons name="chevron-forward" size={24} color="rgba(255,255,255,0.5)" />
               </LinearGradient>

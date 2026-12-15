@@ -49,22 +49,14 @@ export const TabBar: React.FC<BottomTabBarProps> = ({ state, descriptors, naviga
             case "Accueil":
               return isFocused ? "home" : "home-outline";
             case "Bilan":
-            case "BilansTab":
               return isFocused ? "bar-chart" : "bar-chart-outline";
-            case "Gestion":
-            case "Modules":
-              return isFocused ? "grid" : "grid-outline";
-            case "Assistant":
-              return isFocused ? "chatbubbles" : "chatbubbles-outline";
             case "Renflouement":
-            case "RenflouementTab":
               return isFocused ? "refresh-circle" : "refresh-circle-outline";
             case "Historique":
               return isFocused ? "time" : "time-outline";
             case "ParamètresAdmin":
-              return isFocused ? "settings" : "settings-outline";
             case "Paramètres":
-              return isFocused ? "person-circle" : "person-circle-outline";
+              return isFocused ? "settings" : "settings-outline";
             default:
               return "help-outline";
           }

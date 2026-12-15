@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { useSavings, useCreateSaving } from "../../hooks/useSaving";
 import { useAllMembers, useMemberFinance } from "../../hooks/useMember";
 import { useCurrentSession } from "../../hooks/useSession";
@@ -23,33 +24,21 @@ import { SavingTransaction } from "../../types/saving.types";
 import { useNavigation } from "@react-navigation/native";
 import { usePinContext } from "../../context/PinContext";
 import { formatCurrency } from "../../utils/formatters";
-import { getAdminRole, getRoleLabel, isAdminReadOnly } from "../../utils/roles";
-import { businessError, readOnlyError } from "../../utils/classifyServerError";
-import { getFeature } from "../../navigation/featureRegistry";
+import { getAdminRole, isAdminReadOnly } from "../../utils/roles";
 import TransactionConfirmationModal, { TransactionDetails } from "../../components/TransactionConfirmationModal";
 import RefreshButton from "../../components/RefreshButton";
-// Composants partagés (docs/DESIGN_SYSTEM.md)
-import {
-  OperationResultModal,
-  RoleAccessBanner,
-  ScreenHeader,
-  AsyncContent,
-  ServerErrorView,
-  StatusBadge,
-  Card,
-  StatCard,
-  SearchBar,
-  EmptyState,
-} from "../../components/ui";
+import { OperationResultModal, RoleAccessBanner } from "../../components/ui";
+
+// Composants partagés
+import { StatCard, SearchBar, EmptyState } from "../../components/ui";
 import { MemberSavingsCard, MemberSavings, MemberDetailModal, SavingsOperationModal } from "../../components/savings";
 
 const { height } = Dimensions.get("window");
 
 // ─── Config ────────────────────────────────────────────────────────────────────
 
-// Couleur d'identité du module, issue du registre des fonctions.
-const PRIMARY_COLOR = getFeature("epargne").color;
-const PRIMARY_GRADIENT: [string, string] = [PRIMARY_COLOR, COLORS.accent];
+const PRIMARY_COLOR = "#B5179E";
+const PRIMARY_GRADIENT: [string, string] = [PRIMARY_COLOR, "#F72585"];
 
 const TABS = [
   { key: "members", title: "Membres", icon: "people" },
@@ -81,15 +70,13 @@ export default function SavingsScreen() {
     title: string;
     message: string;
   }>({ visible: false, type: 'success', title: '', message: '' });
-  /** Erreur d'opération (refus métier, droit insuffisant, panne…) affichée par ServerErrorView. */
-  const [opError, setOpError] = useState<{ error: unknown; title?: string } | null>(null);
 
   const navigation = useNavigation();
   const { lockCount } = usePinContext();
 
   // ─── Hooks data ──────────────────────────────────────────────────────────────
-  const { data: savingsData, isLoading: loadingSavings, error: errorSavings, refetch: refetchSavings } = useSavings();
-  const { data: membersData, isLoading: loadingMembers, error: errorMembers, refetch: refetchMembers } = useAllMembers();
+  const { data: savingsData, isLoading: loadingSavings, isError: errorSavings, refetch: refetchSavings } = useSavings();
+  const { data: membersData, isLoading: loadingMembers, isError: errorMembers, refetch: refetchMembers } = useAllMembers();
   const { data: currentSession } = useCurrentSession();
 
   // ─── Un seul appel useAppContext ─────────────────────────────────────────────
@@ -187,7 +174,7 @@ export default function SavingsScreen() {
 
   const handleAddSaving = (member: MemberSavings, type: SavingType) => {
     if (isReadOnly) {
-      setOpError({ error: readOnlyError(getRoleLabel(adminRole)), title: "Mode consultation" });
+      Alert.alert("Mode Consultation", "En tant que Président, vous avez uniquement un accès en lecture seule.");
       return;
     }
     setSelectedMember(member);
@@ -236,18 +223,9 @@ export default function SavingsScreen() {
 
   const handleConfirmSaving = async () => {
     if (isReadOnly) return;
+    if (!selectedMember || !currentSession?.id) return;
     const montant = Number(savingAmount);
     const isDepot = savingType === "DEPOT";
-    if (!selectedMember) return;
-    if (!currentSession?.id) {
-      // Garde existante conservée ; elle est désormais signalée au lieu d'être silencieuse.
-      setShowConfirmationModal(false);
-      setOpError({
-        error: businessError("Aucune session en cours : l'opération ne peut pas être rattachée à une session."),
-        title: isDepot ? "Dépôt impossible" : "Retrait impossible",
-      });
-      return;
-    }
     try {
       await createSaving.mutateAsync({
         membre: selectedMember.id,
@@ -265,29 +243,26 @@ export default function SavingsScreen() {
         title: isDepot ? 'Dépôt enregistré !' : 'Retrait effectué !',
         message: `Le ${isDepot ? 'dépôt' : 'retrait'} de ${formatCurrency(montant)} a bien été enregistré pour ${selectedMember.nom_complet}.`,
       });
-    } catch (error: unknown) {
+    } catch (error: any) {
       setShowConfirmationModal(false);
-      setOpError({ error, title: isDepot ? "Dépôt impossible" : "Retrait impossible" });
+      const msg = error?.userFriendlyMessage || "Impossible d'effectuer cette opération.";
+      setResultModal({
+        visible: true,
+        type: 'error',
+        title: isDepot ? 'Dépôt impossible' : 'Retrait impossible',
+        message: msg,
+      });
     }
   };
 
   const isLoading = loadingSavings || loadingMembers;
-  const loadError = errorSavings || errorMembers;
+  const hasError = errorSavings || errorMembers;
 
   // ─── Tab Content ──────────────────────────────────────────────────────────────
-  const renderTabContent = () => (
-    <AsyncContent
-      isLoading={isLoading}
-      error={loadError}
-      onRetry={handleRefresh}
-      loadingLabel="Chargement des épargnes…"
-      errorTitle="Échec du chargement des épargnes"
-    >
-      {renderActiveTab()}
-    </AsyncContent>
-  );
+  const renderTabContent = () => {
+    if (isLoading) return <EmptyState type="loading" title="Chargement..." accentColor={PRIMARY_COLOR} />;
+    if (hasError) return <EmptyState type="error" title="Erreur de chargement" message="Impossible de charger les données." onRetry={handleRefresh} accentColor={PRIMARY_COLOR} />;
 
-  const renderActiveTab = () => {
     switch (activeTab) {
       case "members":
         return (
@@ -327,10 +302,12 @@ export default function SavingsScreen() {
               <View>
                 <Text style={styles.sectionTitle}>Historique des Transactions ({filteredTransactions.length})</Text>
                 {filteredTransactions.map((t) => (
-                  <Card
+                  <View
                     key={t.id}
-                    style={styles.transactionCard}
-                    accentColor={t.type_transaction === "RETRAIT_PRET" ? COLORS.error : COLORS.success}
+                    style={[
+                      styles.transactionCard,
+                      { borderLeftColor: t.type_transaction === "RETRAIT_PRET" ? COLORS.error : COLORS.success },
+                    ]}
                   >
                     <View
                       style={[
@@ -361,7 +338,7 @@ export default function SavingsScreen() {
                       </View>
                       {t.notes && <Text style={styles.transactionNotes} numberOfLines={1}>{t.notes}</Text>}
                     </View>
-                  </Card>
+                  </View>
                 ))}
               </View>
             )}
@@ -387,16 +364,26 @@ export default function SavingsScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={PRIMARY_COLOR} />
-      <ScreenHeader
-        title="Gestion des Épargnes"
-        subtitle={`Session : ${currentSession?.name || currentSession?.nom || "—"}`}
-        icon="wallet-outline"
-        colors={PRIMARY_GRADIENT}
-        variant="stack"
-        badge={isReadOnly ? <StatusBadge status="lecture_seule" /> : null}
-        rightComponent={<RefreshButton onRefresh={handleRefresh} refreshing={refreshing} />}
-      />
+      <StatusBar barStyle="light-content" backgroundColor="#B5179E" />
+      <View style={styles.dashboardHeader}>
+        <LinearGradient
+          colors={['#B5179E', '#A855F7']}
+          style={styles.headerGradientBg}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+        >
+          <View style={styles.headerTopRow}>
+            <View style={styles.headerIconContainer}>
+              <Ionicons name="wallet-outline" size={28} color="#FFF" />
+            </View>
+            <View style={styles.headerTitleContainer}>
+              <Text style={styles.headerTitle}>Gestion des Épargnes</Text>
+              <Text style={styles.headerSubtitle}>Session: {currentSession?.name || currentSession?.nom || "—"}</Text>
+            </View>
+            <RefreshButton onRefresh={handleRefresh} refreshing={refreshing} />
+          </View>
+        </LinearGradient>
+      </View>
 
       <RoleAccessBanner user={user} adminProfile={adminProfile} compact />
 
@@ -462,19 +449,6 @@ export default function SavingsScreen() {
         message={resultModal.message}
         onClose={() => setResultModal(prev => ({ ...prev, visible: false }))}
       />
-
-      {/* Affichage d'erreur unique : invalide / refus métier / droit insuffisant / panne */}
-      <ServerErrorView
-        mode="modal"
-        visible={!!opError}
-        error={opError?.error}
-        title={opError?.title}
-        onClose={() => setOpError(null)}
-        onRetry={() => {
-          setOpError(null);
-          handleConfirmSaving();
-        }}
-      />
     </SafeAreaView>
   );
 }
@@ -483,6 +457,52 @@ export default function SavingsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
+
+  dashboardHeader: {
+    width: '100%',
+    backgroundColor: COLORS.background,
+  },
+  headerGradientBg: {
+    paddingTop: StatusBar.currentHeight ? StatusBar.currentHeight + 5 : 25,
+    paddingHorizontal: SPACING.lg,
+    paddingBottom: SPACING.xl,
+    borderBottomLeftRadius: 25,
+    borderBottomRightRadius: 25,
+    shadowColor: '#B5179E',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.25,
+    shadowRadius: 15,
+    elevation: 10,
+  },
+  headerTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  headerIconContainer: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: SPACING.md,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.4)',
+  },
+  headerTitleContainer: {
+    flex: 1,
+  },
+  headerTitle: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: '#FFF',
+    marginBottom: 4,
+  },
+  headerSubtitle: {
+    fontSize: 13,
+    color: 'rgba(255, 255, 255, 0.85)',
+    fontWeight: '500',
+  },
 
   tabContainer: {
     backgroundColor: COLORS.background,
@@ -502,10 +522,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    minHeight: 40,
-    paddingVertical: SPACING.sm,
-    paddingHorizontal: SPACING.md,
-    borderRadius: BORDER_RADIUS.full,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 20,
     backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
@@ -516,7 +535,7 @@ const styles = StyleSheet.create({
   },
   tabButtonText: {
     fontSize: FONT_SIZES.sm,
-    fontWeight: FONT_WEIGHTS.semibold,
+    fontWeight: '600',
     color: COLORS.textSecondary,
   },
   tabButtonTextActive: {
@@ -534,6 +553,12 @@ const styles = StyleSheet.create({
   transactionCard: {
     flexDirection: "row",
     alignItems: "center",
+    backgroundColor: "white",
+    borderRadius: BORDER_RADIUS.md,
+    padding: SPACING.md,
+    marginBottom: SPACING.sm,
+    borderLeftWidth: 4,
+    elevation: 2,
   },
   transactionIcon: {
     width: 36,
@@ -552,5 +577,22 @@ const styles = StyleSheet.create({
   transactionAmount: { fontSize: FONT_SIZES.sm, fontWeight: FONT_WEIGHTS.bold },
   transactionMeta: { fontSize: FONT_SIZES.xs, color: COLORS.textSecondary },
   transactionDate: { fontSize: FONT_SIZES.xs, color: COLORS.textLight },
-  transactionNotes: { fontSize: FONT_SIZES.xs, color: COLORS.textLight, marginTop: 2, fontStyle: "italic" },
+  transactionNotes: { fontSize: 10, color: COLORS.textLight, marginTop: 2, fontStyle: "italic" },
+
+  readOnlyBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(230, 57, 70, 0.1)",
+    paddingVertical: 10,
+    paddingHorizontal: 15,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(230, 57, 70, 0.2)",
+    gap: 8,
+  },
+  readOnlyBannerText: {
+    color: "#E63946",
+    fontSize: 13,
+    fontWeight: "600",
+  },
 });

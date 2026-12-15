@@ -340,24 +340,12 @@ export default function MemberDashboardScreen() {
         colors={['#1e3a8a', '#3b82f6']}
         showBackButton={false}
         rightComponent={
-          <View style={{ flexDirection: "row", gap: SPACING.sm }}>
-            <TouchableOpacity
-              style={styles.headerIconBtn}
-              onPress={handleNotificationsPress}
-              accessibilityRole="button"
-              accessibilityLabel="Notifications"
-            >
-              <Ionicons name="notifications-outline" size={24} color="white" />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.headerIconBtn}
-              onPress={handleProfilePress}
-              accessibilityRole="button"
-              accessibilityLabel="Mon profil"
-            >
-              <Ionicons name="person-circle-outline" size={24} color="white" />
-            </TouchableOpacity>
-          </View>
+          <TouchableOpacity
+            style={styles.headerIconBtn}
+            onPress={handleNotificationsPress}
+          >
+            <Ionicons name="notifications-outline" size={24} color="white" />
+          </TouchableOpacity>
         }
       >
         <View style={styles.globalStatusContainer}>
@@ -473,7 +461,7 @@ export default function MemberDashboardScreen() {
                 "Emprunt",
                 peutEmprunter
                   ? `Vous pouvez emprunter jusqu'à ${formatMoney(maxEmpruntable)}`
-                  : pretEligibility?.message || "Non éligible pour le moment"
+                  : pretEligibility?.message || "Non disponible avec cette base réelle"
               )
             }
           />
@@ -490,14 +478,6 @@ export default function MemberDashboardScreen() {
             icon="time-outline"
             color="#2563EB"
             onPress={() => navigation.navigate('Historique' as never)}
-          />
-
-          <QuickActionCard
-            title="Sessions"
-            subtitle="Calendrier des sessions"
-            icon="calendar-outline"
-            color="#0891B2"
-            onPress={() => navigation.navigate('Sessions' as never)}
           />
 
           <QuickActionCard
@@ -529,7 +509,7 @@ export default function MemberDashboardScreen() {
             <View style={styles.contextItem}>
               <Text style={styles.contextLabel}>SESSION</Text>
               <Text style={styles.contextValue}>
-                {session?.name || session?.nom || "—"}
+                {session?.name || session?.nom || STRINGS.notAvailableWithRealBackend}
               </Text>
 
               {session && (() => {

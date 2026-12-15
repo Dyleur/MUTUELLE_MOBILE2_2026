@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Modal, Tex
 import { COLORS, SPACING, BORDER_RADIUS, FONT_SIZES } from "../../constants/config";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuthContext } from "../../context/AuthContext";
-import { useNavigation, useRoute } from "@react-navigation/native";
+import { useNavigation } from "@react-navigation/native";
 import {
   useUpdateMemberBasicInfo,
   useUpdateMemberPassword,
@@ -17,9 +17,6 @@ import { ScreenHeader } from "../../components/ui";
 export default function MemberSettingsScreen() {
   const { user, logout } = useAuthContext();
   const navigation = useNavigation();
-  const route = useRoute<any>();
-  /** true quand l'écran est ouvert depuis la pile (route EditProfile) et non comme onglet. */
-  const fromStack = !!route.params?.fromStack;
   const { data: member } = useMemberDetailByUser(user?.id?.toString() || "");
   const { lockCount } = usePinContext();
 
@@ -80,8 +77,8 @@ export default function MemberSettingsScreen() {
   return (
     <View style={styles.container}>
       <ScreenHeader
-        title={fromStack ? "Modifier mon profil" : "Profil et paramètres"}
-        variant={fromStack ? "stack" : "tab"}
+        title="Paramètres"
+        showBackButton={false}
       />
       <ScrollView contentContainerStyle={styles.content}>
         {/* Profil */}

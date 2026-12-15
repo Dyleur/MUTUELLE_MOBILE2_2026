@@ -9,22 +9,3 @@ export { TabBar } from "./TabBar";
 export { default as OperationResultModal } from "./OperationResultModal";
 export { default as RoleAccessBanner } from "./RoleAccessBanner";
 export type { OperationResultModalProps } from "./OperationResultModal";
-
-// Jeu de composants communs (voir docs/DESIGN_SYSTEM.md)
-export { Button } from "./Button";
-export type { ButtonProps, ButtonVariant } from "./Button";
-export { TextField } from "./TextField";
-export type { TextFieldProps } from "./TextField";
-export { Card } from "./Card";
-export type { CardProps } from "./Card";
-export { StatusBadge } from "./StatusBadge";
-export type { BadgeStatus, StatusBadgeProps } from "./StatusBadge";
-export { Loader } from "./Loader";
-export { ConfirmDialog } from "./ConfirmDialog";
-export type { ConfirmDialogProps } from "./ConfirmDialog";
-export { ServerErrorView } from "./ServerErrorView";
-export type { ServerErrorViewProps } from "./ServerErrorView";
-export { AsyncContent } from "./AsyncContent";
-export { FeaturePendingView } from "./FeaturePendingView";
-export { useServerError } from "./useServerError";
-export { default as LoadingButton } from "../LoadingButton";
