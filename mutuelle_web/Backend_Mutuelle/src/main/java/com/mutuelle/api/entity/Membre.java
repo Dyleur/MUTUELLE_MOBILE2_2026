@@ -91,6 +91,20 @@ public class Membre {
     @Builder.Default
     private String etat = "a jour";
 
+    @Column(name = "actif", nullable = false)
+    @Builder.Default
+    private Boolean actif = true;
+
+    @Column(name = "couriel_en_attente", unique = true)
+    private String courielEnAttente;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @Column(name = "code_confirmation_couriel")
+    private String codeConfirmationCouriel;
+
+    @Column(name = "expiration_confirmation_couriel")
+    private LocalDateTime expirationConfirmationCouriel;
+
     @CreationTimestamp
     @Column(name = "date_creation", nullable = false, updatable = false)
     private LocalDateTime dateCreation;
@@ -102,6 +116,10 @@ public class Membre {
     @PrePersist
     @PreUpdate
     public void mettreAJourEtat() {
+        if (Boolean.FALSE.equals(this.actif)) {
+            this.etat = "Inactif";
+            return;
+        }
         BigDecimal dette = this.detteSolidarite;
         if (dette == null) {
             dette = BigDecimal.ZERO;

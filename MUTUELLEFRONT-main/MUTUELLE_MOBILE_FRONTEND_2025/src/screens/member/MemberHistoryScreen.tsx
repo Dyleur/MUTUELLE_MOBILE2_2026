@@ -17,18 +17,19 @@ import { COLORS, SPACING, BORDER_RADIUS, FONT_SIZES } from "../../constants/conf
 import { Ionicons } from "@expo/vector-icons";
 import { useAuthContext } from "../../context/AuthContext";
 import { useMemberDetailByUser } from "../../hooks/useMember";
-import { useTransactions } from "../../hooks/useTransaction"; // ✅ Changed hook
+import { useTransactions } from "../../hooks/useTransaction"; // Changed hook
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Transaction } from "../../types/transaction.types";
-import { useMemberAccountByMemberId } from "../../hooks/useAccount"; // ✅ Replacing useMembersAccounts
+import { useMemberAccountByMemberId } from "../../hooks/useAccount"; // Replacing useMembersAccounts
 import { useGlobalRefresh } from "../../hooks/useGlobalRefresh";
-import { useAssistanceTypes, useAssistances } from "../../hooks/useAssistance"; // ✅ Added hooks for assistance types and records
+import { useAssistanceTypes, useAssistances } from "../../hooks/useAssistance"; // Added hooks for assistance types and records
 import { ScreenHeader } from "../../components/ui";
+import { useDettesMembre } from "../../hooks/useOperations"; // Lot L16 — BF-21
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
-// 🎨 Design System Premium
+// Design System Premium
 const PREMIUM_THEME = {
   colors: {
     primary: {
@@ -79,7 +80,7 @@ const PREMIUM_THEME = {
   }
 };
 
-// 💰 Formatage premium
+// Formatage premium
 const formatMoney = (val: number | string | undefined, compact = false) => {
   if (typeof val === "string") val = parseFloat(val);
   if (typeof val !== "number" || isNaN(val)) return "--";
@@ -94,7 +95,7 @@ const formatMoney = (val: number | string | undefined, compact = false) => {
   return `${val.toLocaleString("fr-FR")} FCFA`;
 };
 
-// 📅 Formatage intelligent des dates
+// Formatage intelligent des dates
 const formatDateSmart = (dateStr: string) => {
   if (!dateStr) return "--";
 
@@ -119,7 +120,7 @@ const formatDateSmart = (dateStr: string) => {
   }
 };
 
-// 🏷️ Types pour timeline
+// Types pour timeline
 type TimelineItem = {
   id: string;
   type: "emprunt" | "remboursement" | "solidarite" | "renflouement" | "epargne" | "inscription" | "interet" | "assistance" | "agape" | "autre";
@@ -129,7 +130,7 @@ type TimelineItem = {
   status?: string;
 };
 
-// 🎯 Configuration des types d'opérations
+// Configuration des types d'opérations
 const OPERATION_CONFIG: Record<string, any> = {
   emprunt: {
     label: "Emprunt",
@@ -203,8 +204,8 @@ const OPERATION_CONFIG: Record<string, any> = {
   }
 };
 
-// 📊 Composant Résumé Financier Premium
-// 📊 Composant Résumé Financier Premium
+// Composant Résumé Financier Premium
+// Composant Résumé Financier Premium
 const FinancialSummaryCard = ({
   patrimoine,
   obligations,
@@ -275,7 +276,64 @@ const FinancialSummaryCard = ({
   );
 };
 
-// 🔍 Composant de recherche et filtres
+/**
+ * Vue consolidée des dettes du membre — lot L16, besoin BF-21.
+ *
+ * Les quatre postes et leur total sont calculés par le serveur
+ * (GET /api/membres/{id}/dettes) : l'écran ne fait aucune addition.
+ */
+const DettesConsolideesCard = ({ membreId }: { membreId?: string | null }) => {
+  const { data: dettes, isLoading, isError } = useDettesMembre(membreId);
+
+  if (!membreId || isLoading) return null;
+
+  if (isError || !dettes) {
+    return (
+      <View style={styles.dettesCard}>
+        <Text style={styles.dettesTitre}>Mes dettes</Text>
+        <Text style={styles.dettesNote}>
+          Le détail de vos dettes n'a pas pu être lu pour le moment.
+        </Text>
+      </View>
+    );
+  }
+
+  const postes: { libelle: string; montant: number }[] = [
+    { libelle: "Inscription", montant: dettes.detteInscription },
+    { libelle: "Solidarité", montant: dettes.detteSolidarite },
+    { libelle: "Emprunt (reste dû)", montant: dettes.detteEmprunt },
+    { libelle: "Renflouement", montant: dettes.detteRenflouement },
+  ];
+
+  return (
+    <View style={styles.dettesCard}>
+      <View style={styles.dettesEntete}>
+        <Ionicons
+          name="document-text-outline"
+          size={20}
+          color={PREMIUM_THEME.colors.warning[600]}
+        />
+        <Text style={styles.dettesTitre}>Mes dettes</Text>
+      </View>
+
+      {postes.map((poste) => (
+        <View key={poste.libelle} style={styles.dettesLigne}>
+          <Text style={styles.dettesLibelle}>{poste.libelle}</Text>
+          <Text style={styles.dettesMontant}>{formatMoney(poste.montant, true)}</Text>
+        </View>
+      ))}
+
+      <View style={[styles.dettesLigne, styles.dettesLigneTotal]}>
+        <Text style={[styles.dettesLibelle, styles.dettesTexteFort]}>Total dû</Text>
+        <Text style={[styles.dettesMontant, styles.dettesTexteFort]}>
+          {formatMoney(dettes.total, true)}
+        </Text>
+      </View>
+    </View>
+  );
+};
+
+// Composant de recherche et filtres
 const SearchAndFilters = ({
   searchText,
   onSearchChange,
@@ -365,7 +423,7 @@ const SearchAndFilters = ({
   );
 };
 
-// 💫 Composant Timeline Item Premium
+// Composant Timeline Item Premium
 const TimelineItemCard = ({ item, onPress }: { item: TimelineItem; onPress: () => void }) => {
   const scaleAnim = useRef(new Animated.Value(1)).current;
   const config = OPERATION_CONFIG[item.type] || OPERATION_CONFIG['autre'];
@@ -386,7 +444,7 @@ const TimelineItemCard = ({ item, onPress }: { item: TimelineItem; onPress: () =
 
   const isCredit = item.data.transactionDirection === 'CREDIT' || item.type === 'assistance';
 
-  // 🏷️ Determine specific label for assistance
+  // Determine specific label for assistance
   const getLabel = () => {
     if (item.type === 'assistance') {
       // Try to find the specific assistance type (Maladie, Mariage, etc.)
@@ -427,7 +485,7 @@ const TimelineItemCard = ({ item, onPress }: { item: TimelineItem; onPress: () =
     return config.label;
   };
 
-  // 📝 Determine relevant description based on operation type
+  // Determine relevant description based on operation type
   const getDescription = () => {
     if (item.type === 'assistance') {
       // If we found a specific label, the description should show the context
@@ -503,7 +561,7 @@ const TimelineItemCard = ({ item, onPress }: { item: TimelineItem; onPress: () =
   );
 };
 
-// 🌟 Bottom Sheet Premium
+// Bottom Sheet Premium
 const PremiumBottomSheet = ({ item, onClose }: { item: TimelineItem | null; onClose: () => void }) => {
   if (!item) return null;
 
@@ -630,7 +688,7 @@ const PremiumBottomSheet = ({ item, onClose }: { item: TimelineItem | null; onCl
   );
 };
 
-// 📋 Composant ligne de détail
+// Composant ligne de détail
 const DetailRow = ({ label, value }: { label: string; value: string }) => (
   <View style={styles.detailRow}>
     <Text style={styles.detailLabel}>{label}</Text>
@@ -638,7 +696,7 @@ const DetailRow = ({ label, value }: { label: string; value: string }) => (
   </View>
 );
 
-// 📱 Composant principal
+// Composant principal
 export default function MemberHistoryScreen() {
   const insets = useSafeAreaInsets();
   const { user } = useAuthContext();
@@ -646,34 +704,34 @@ export default function MemberHistoryScreen() {
   // Data hooks
   const { data: member, isLoading: loadingMember, error: errorMember, refetch: refetchMember } = useMemberDetailByUser(user?.id?.toString() || "");
 
-  // ✅ Fetch standard page (no custom size to avoid server issues) with explicit member filter
+  // Fetch standard page (no custom size to avoid server issues) with explicit member filter
   const {
     data: transactionsRaw,
     isLoading: loadingTransactions,
     refetch: refetchTransactions
   } = useTransactions({ memberId: user?.id });
 
-  // ✅ Fetch SINGLE member account safely
+  // Fetch SINGLE member account safely
   const { data: myAccount } = useMemberAccountByMemberId(user?.id?.toString() || "");
 
-  // ✅ Fetch assistance types to enrich transaction labels
+  // Fetch assistance types to enrich transaction labels
   const { data: assistanceTypesRaw } = useAssistanceTypes();
   const assistanceTypes = useMemo(() => {
     return Array.isArray(assistanceTypesRaw) ? assistanceTypesRaw : (assistanceTypesRaw as any)?.results || [];
   }, [assistanceTypesRaw]);
 
-  // ✅ Fetch member's specific assistances for better enrichment
+  // Fetch member's specific assistances for better enrichment
   const { data: myAssistancesRaw } = useAssistances({ membre: user?.id });
   const myAssistances = useMemo(() => {
     return Array.isArray(myAssistancesRaw) ? myAssistancesRaw : (myAssistancesRaw as any)?.results || [];
   }, [myAssistancesRaw]);
 
-  // 🛡️ Filtre client pour être sûr d'avoir uniquement les données du membre
+  // Filtre client pour être sûr d'avoir uniquement les données du membre
   const transactions = useMemo(() => {
     if (!transactionsRaw || !member) return [];
 
     return transactionsRaw.filter(t => {
-      // ⚠️ Conversion explicite en String pour éviter les erreurs de type (number vs string)
+      // Conversion explicite en String pour éviter les erreurs de type (number vs string)
       const txAccountId = t.accountMemberId ? String(t.accountMemberId) : null;
       const myId = String(member.id);
       const myAccountId = member.idAccount ? String(member.idAccount) : null;
@@ -681,7 +739,7 @@ export default function MemberHistoryScreen() {
       const isMatch = (txAccountId === myId) ||
         (myAccountId !== null && txAccountId === myAccountId);
 
-      // ✅ Allow INTERET transactions if they don't have an ID (assuming API filter worked) 
+      // Allow INTERET transactions if they don't have an ID (assuming API filter worked) 
       // OR if we entered this block because 'transactionsRaw' is already pre-filtered by API.
       // Since we updated useTransactions to use { memberId: user.id }, we can trust the results more,
       // but let's keep a safeguard: if it's INTERET and IDs are missing, we might accept it 
@@ -692,7 +750,7 @@ export default function MemberHistoryScreen() {
 
       return isMatch;
     }).map((t: Transaction) => {
-      // 🆕 Enrich assistance transactions
+      // Enrich assistance transactions
       if (t.transactionType === 'ASSISTANCE' || (t as any).type === 'ASSISTANCE') {
         // Try to match with member's assistance records first (more detailed)
         const matchedAsst = myAssistances.find((a: any) =>
@@ -792,21 +850,21 @@ export default function MemberHistoryScreen() {
     return filtered;
   }, [timeline, selectedFilter, searchText]);
 
-  // 💰 Calcul des métriques financières
+  // Calcul des métriques financières
   const metrics = useMemo(() => {
     // Default values
     let patrimoine = 0;
     let obligations = 0;
     let situationNette = 0;
 
-    console.log("💰 [MemberHistory] Raw myAccount:", myAccount);
+    console.log("[MemberHistory] Raw myAccount:", myAccount);
 
     if (myAccount) {
       // Robust extraction of the account object
       const account = Array.isArray(myAccount) ? myAccount[0] : (myAccount as any).data || myAccount;
 
       if (account) {
-        console.log("✅ [MemberHistory] Account found:", account);
+        console.log("[MemberHistory] Account found:", account);
         patrimoine = Number(account.savingAmount || account.epargne || 0);
         obligations = Number(account.borrowAmount || account.dette || 0);
 
@@ -875,7 +933,7 @@ export default function MemberHistoryScreen() {
 
       {/* Header */}
       <ScreenHeader
-        title="📊 Historique Détaillé"
+        title="Historique Détaillé"
         subtitle="Toutes vos opérations financières"
         colors={PREMIUM_THEME.gradients.primary as any}
         showBackButton={false} // There's no back button mentioned previously in this block
@@ -900,6 +958,9 @@ export default function MemberHistoryScreen() {
           obligations={metrics.obligations}
           situationNette={metrics.situationNette}
         />
+
+        {/* Vue consolidée des dettes — lot L16 (BF-21) */}
+        <DettesConsolideesCard membreId={user?.id ? String(user.id) : null} />
 
         {/* Recherche et filtres */}
         <SearchAndFilters
@@ -1098,6 +1159,55 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.7)',
     borderRadius: BORDER_RADIUS.lg,
     padding: SPACING.md,
+  },
+  dettesCard: {
+    backgroundColor: 'white',
+    borderRadius: BORDER_RADIUS.lg,
+    padding: SPACING.md,
+    marginHorizontal: SPACING.md,
+    marginBottom: SPACING.md,
+    borderWidth: 1,
+    borderColor: PREMIUM_THEME.colors.warning[50],
+  },
+  dettesEntete: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs,
+    marginBottom: SPACING.sm,
+  },
+  dettesTitre: {
+    fontSize: FONT_SIZES.md,
+    fontWeight: '600',
+    color: COLORS.textDark,
+  },
+  dettesNote: {
+    fontSize: FONT_SIZES.sm,
+    color: COLORS.textSecondary,
+  },
+  dettesLigne: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: SPACING.xs,
+  },
+  dettesLigneTotal: {
+    borderTopWidth: 1,
+    borderTopColor: COLORS.borderLight,
+    marginTop: SPACING.xs,
+    paddingTop: SPACING.sm,
+  },
+  dettesLibelle: {
+    fontSize: FONT_SIZES.sm,
+    color: COLORS.textSecondary,
+  },
+  dettesMontant: {
+    fontSize: FONT_SIZES.sm,
+    color: COLORS.textDark,
+    fontWeight: '500',
+  },
+  dettesTexteFort: {
+    color: COLORS.textDark,
+    fontWeight: '700',
   },
   summaryRow: {
     flexDirection: 'row',
