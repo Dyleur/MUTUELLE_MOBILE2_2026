@@ -83,7 +83,7 @@ export interface ProfilMember {
 
 export interface Transaction {
   id: string | number;
-  transactionType: 'INSCRIPTION' | 'SOLIDARITE' | 'EPARGNE' | 'EMPRUNT' | 'REMBOURSEMENT' | 'ASSISTANCE' | 'RENFOULEMENT' | 'INTERET' | 'AGAPE';
+  transactionType: 'INSCRIPTION' | 'SOLIDARITE' | 'EPARGNE' | 'EMPRUNT' | 'REMBOURSEMENT' | 'ASSISTANCE' | 'RENFOULEMENT' | 'INTERET' | 'AGAPE' | 'RETRAIT' | 'PENALITE';
   transactionDirection: 'DEBIT' | 'CREDIT';
   amount: number;
   accountMemberId: string | number;
