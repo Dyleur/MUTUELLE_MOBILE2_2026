@@ -2,48 +2,42 @@ import api from "../api/axiosInstance";
 import { WEB_ENDPOINTS } from "../constants/api";
 import { SolidarityPayment, SocialFund } from "../types/solidarity.types";
 import { handleApiErrorWithToast } from "../utils/errorHandler";
-import {
-  buildMembreMap,
-  mapWebVersement,
-  toNumber,
-  toText,
-  unwrap,
-} from "../adapters/webBackendData";
+import { toNumber, toText, unwrap } from "../adapters/webBackendData";
+import { fetchHistoriqueMembre, fetchJournal } from "./operation.service";
+import type { Operation } from "../types/operation.types";
 
 /**
- * Solidarité réelle : versements `raison = solidarite` et caisse `caisseSolidarites`.
- * Aucun endpoint /api/solidarite/* n'existe dans le backend web.
+ * Solidarité — lot L16 (BF-20).
+ *
+ * Avant ce lot, la liste lisait /api/versements sans tenir compte du statut :
+ * une tranche de solidarité en attente ou refusée s'affichait comme un
+ * paiement reçu. La source est désormais le journal des opérations, qui ne
+ * contient que des mouvements validés.
+ *
+ * Le fonds social reste lu sur /api/parametres (caisseSolidarites), qui est
+ * le solde de caisse tenu par le serveur.
  */
 
-const fetchMembresMap = async (): Promise<Map<string, any>> => {
-  try {
-    const response = await api.get(WEB_ENDPOINTS.membres);
-    const data = unwrap(response);
-    return buildMembreMap(Array.isArray(data) ? data : []);
-  } catch {
-    return new Map();
-  }
-};
-
-const toPayment = (v: any, membres: Map<string, any>): SolidarityPayment => {
-  const t = mapWebVersement(v, membres);
-  const membre = membres.get(String(t.accountMemberId));
+/** Projection d'une écriture SOLIDARITE vers la forme attendue par les écrans. */
+const versPaiementSolidarite = (operation: Operation): SolidarityPayment => {
+  const nomComplet = operation.membreNom ?? "";
+  const morceaux = nomComplet.split(" ");
   return {
-    id: t.id,
-    membre: String(t.accountMemberId),
+    id: operation.id,
+    membre: operation.membreId ?? "",
     membre_info: {
-      id: t.accountMemberId,
-      firstname: toText(membre?.prenom ?? t.memberFullName?.split(" ")[0]),
-      lastname: toText(membre?.nom ?? t.memberFullName?.split(" ").slice(1).join(" ")),
-      email: toText(membre?.couriel),
+      id: operation.membreId,
+      firstname: morceaux[0] ?? "",
+      lastname: morceaux.slice(1).join(" "),
+      email: "",
       isActive: true,
-      phone: toText(membre?.telephone),
-    },
-    session: "",
+      phone: "",
+    } as SolidarityPayment["membre_info"],
+    session: operation.sessionId ?? "",
     session_nom: "",
-    montant: t.amount,
-    date_paiement: t.createdAt,
-    notes: t.description,
+    montant: operation.montant,
+    date_paiement: operation.dateOperation,
+    notes: operation.libelle ?? "",
   };
 };
 
@@ -53,14 +47,11 @@ export const fetchSolidarityPayments = async (
   const membreId = params?.membre ?? params?.membreId ?? params?.memberId;
   if (!membreId) return [];
   try {
-    const response = await api.get(WEB_ENDPOINTS.versements, {
-      params: { raison: "solidarite" },
-    });
-    const data = unwrap(response);
-    const membres = await fetchMembresMap();
-    return (Array.isArray(data) ? data : [])
-      .filter((v: any) => String(v?.membre?.id ?? v?.membreId) === String(membreId))
-      .map((v: any) => toPayment(v, membres));
+    // Route dédiée : le cloisonnement par membre est appliqué par le serveur.
+    const operations = await fetchHistoriqueMembre(String(membreId));
+    return operations
+      .filter((operation) => operation.type === "SOLIDARITE")
+      .map(versPaiementSolidarite);
   } catch (error) {
     handleApiErrorWithToast(error, "Impossible de récupérer les versements de solidarité");
     return [];
@@ -69,12 +60,8 @@ export const fetchSolidarityPayments = async (
 
 export const fetchAllSolidarityPayments = async (): Promise<SolidarityPayment[]> => {
   try {
-    const [response, membres] = await Promise.all([
-      api.get(WEB_ENDPOINTS.versements, { params: { raison: "solidarite" } }),
-      fetchMembresMap(),
-    ]);
-    const data = unwrap(response);
-    return (Array.isArray(data) ? data : []).map((v: any) => toPayment(v, membres));
+    const operations = await fetchJournal({ type: "SOLIDARITE" });
+    return operations.map(versPaiementSolidarite);
   } catch (error) {
     handleApiErrorWithToast(error, "Impossible de récupérer les versements de solidarité");
     return [];

@@ -1,82 +1,72 @@
 import api from "../api/axiosInstance";
 import { WEB_ENDPOINTS } from "../constants/api";
 import { SavingTransaction } from "../types/saving.types";
-import { buildMembreMap, mapWebSortie, mapWebVersement, unwrap } from "../adapters/webBackendData";
+import { unwrap } from "../adapters/webBackendData";
+import { fetchHistoriqueMembre, fetchJournal } from "./operation.service";
+import type { Operation } from "../types/operation.types";
 
 /**
- * Épargne réelle : versements `raison = epargne` et retraits (sorties).
- * Les types sont déduits de la raison réellement enregistrée en base.
+ * Mouvements d'épargne — lot L16 (BF-20).
+ *
+ * Avant ce lot, la liste fusionnait /api/versements et /api/sorties dans le
+ * client, sans lire le statut : une demande en attente ou refusée s'affichait
+ * comme un dépôt réalisé. La source est désormais le journal des opérations,
+ * qui ne contient que des mouvements validés.
+ *
+ * Natures retenues ici : EPARGNE (dépôt), RETRAIT (retrait versé) et INTERET
+ * nominatif. La forme `SavingTransaction` attendue par les écrans est
+ * conservée : aucun écran n'est refondu.
  */
 
-const fetchMembresMap = async (): Promise<Map<string, any>> => {
-  try {
-    const response = await api.get(WEB_ENDPOINTS.membres);
-    const data = unwrap(response);
-    return buildMembreMap(Array.isArray(data) ? data : []);
-  } catch {
-    return new Map();
-  }
+const LIBELLE_NATURE: Record<string, string> = {
+  EPARGNE: "Dépôt épargne",
+  RETRAIT: "Retrait épargne",
+  INTERET: "Intérêt crédité",
 };
 
-export const fetchSavings = async (params?: Record<string, any>): Promise<SavingTransaction[]> => {
-  const [versementsRes, sortiesRes, membres] = await Promise.all([
-    api.get(WEB_ENDPOINTS.versements, { params: { raison: "epargne" } }).catch(() => null),
-    api.get(WEB_ENDPOINTS.sorties).catch(() => null),
-    fetchMembresMap(),
-  ]);
+const TYPE_ECRAN: Record<string, SavingTransaction["type_transaction"]> = {
+  EPARGNE: "DEPOT",
+  RETRAIT: "RETRAIT",
+  INTERET: "INTERET",
+};
 
-  const versements = unwrap(versementsRes) ?? [];
-  const sorties = unwrap(sortiesRes) ?? [];
+/** Projection d'une écriture du journal vers la forme attendue par les écrans. */
+const versMouvementEpargne = (operation: Operation): SavingTransaction => ({
+  id: operation.id,
+  membre: operation.membreId ?? "",
+  membre_info: undefined,
+  type_transaction: TYPE_ECRAN[operation.type] ?? "DEPOT",
+  type_transaction_display: LIBELLE_NATURE[operation.type] ?? operation.type,
+  montant: operation.montant,
+  session: operation.sessionId ?? "",
+  session_nom: "",
+  date_transaction: operation.dateOperation,
+  notes: operation.libelle ?? "",
+  amount: operation.montant,
+  transactionType: operation.type,
+  transactionDirection: operation.sens === "ENTREE" ? "CREDIT" : "DEBIT",
+  accountMemberId: operation.membreId as any,
+  memberFullName: operation.membreNom ?? "",
+  createdAt: operation.dateOperation,
+});
 
-  const depots = (Array.isArray(versements) ? versements : [])
-    .map((v: any) => mapWebVersement(v, membres))
-    .filter((t: any) => String(t.type).toLowerCase() === "epargne")
-    .map((t: any): SavingTransaction => ({
-      id: t.id,
-      membre: t.accountMemberId,
-      membre_info: undefined,
-      type_transaction: "DEPOT",
-      type_transaction_display: "Dépôt épargne",
-      montant: t.amount,
-      session: "",
-      session_nom: "",
-      date_transaction: t.createdAt,
-      notes: t.description ?? "",
-      amount: t.amount,
-      transactionType: "EPARGNE",
-      transactionDirection: "CREDIT",
-      accountMemberId: t.accountMemberId,
-      memberFullName: t.memberFullName,
-      createdAt: t.createdAt,
-    }));
+/** Natures du journal qui relèvent de l'écran Épargne. */
+const NATURES_EPARGNE = ["EPARGNE", "RETRAIT", "INTERET"];
 
-  const retraits = (Array.isArray(sorties) ? sorties : [])
-    .map((s: any) => mapWebSortie(s, membres))
-    .filter((t: any) => String(t.description ?? "").toLowerCase().includes("retrait"))
-    .map((t: any): SavingTransaction => ({
-      id: t.id,
-      membre: t.accountMemberId,
-      membre_info: undefined,
-      type_transaction: "RETRAIT",
-      type_transaction_display: "Retrait épargne",
-      montant: t.amount,
-      session: "",
-      session_nom: "",
-      date_transaction: t.createdAt,
-      notes: t.description ?? "",
-      amount: t.amount,
-      transactionType: "REMBOURSEMENT",
-      transactionDirection: "DEBIT",
-      accountMemberId: t.accountMemberId,
-      memberFullName: t.memberFullName,
-      createdAt: t.createdAt,
-    }));
+export const fetchSavings = async (
+  params?: Record<string, any>
+): Promise<SavingTransaction[]> => {
+  const membreId = params?.membre ?? params?.memberId ?? params?.membreId;
 
-  const all = [...depots, ...retraits];
-  const memberId = params?.membre ?? params?.memberId ?? params?.membreId;
-  return memberId
-    ? all.filter((t) => String(t.accountMemberId) === String(memberId))
-    : all;
+  // Quand un membre est demandé, le serveur applique lui-même le
+  // cloisonnement : le client ne filtre pas une liste globale.
+  const operations = membreId
+    ? await fetchHistoriqueMembre(String(membreId))
+    : await fetchJournal();
+
+  return operations
+    .filter((operation) => NATURES_EPARGNE.includes(operation.type))
+    .map(versMouvementEpargne);
 };
 
 /** Versement d'épargne : POST /api/versements/epargne { membreId, montant }. */

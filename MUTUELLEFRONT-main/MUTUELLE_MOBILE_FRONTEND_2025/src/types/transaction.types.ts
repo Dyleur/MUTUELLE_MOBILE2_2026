@@ -1,6 +1,6 @@
 // Enhanced Transaction types for the transaction service
 
-export type TransactionType = 'INSCRIPTION' | 'EPARGNE' | 'SOLIDARITE' | 'EMPRUNT' | 'REMBOURSEMENT' | 'REMBOURSSEMENT' | 'RENFOULEMENT' | 'INTERET' | 'ASSISTANCE' | 'AGAPE';
+export type TransactionType = 'INSCRIPTION' | 'EPARGNE' | 'SOLIDARITE' | 'EMPRUNT' | 'REMBOURSEMENT' | 'REMBOURSSEMENT' | 'RENFOULEMENT' | 'INTERET' | 'ASSISTANCE' | 'AGAPE' | 'RETRAIT' | 'PENALITE';
 export type TransactionDirection = 'CREDIT' | 'DEBIT';
 
 export interface TransactionMemberInfo {
