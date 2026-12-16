@@ -5,7 +5,7 @@ import axios, {
 } from "axios";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import { API_BASE_URL, USE_REAL_WEB_BACKEND } from "../constants/api";
+import { API_BASE_URL, API_ENDPOINTS, USE_REAL_WEB_BACKEND } from "../constants/api";
 import { ASYNC_STORAGE_KEYS } from "../constants/config";
 import { logout } from "../services/auth.service";
 
@@ -21,6 +21,36 @@ const api = axios.create({
   baseURL: API_BASE_URL,
   timeout: 60000,
 });
+
+type RetryableRequestConfig = InternalAxiosRequestConfig & { _authRetry?: boolean };
+
+let refreshInFlight: Promise<string | null> | null = null;
+
+const refreshAccessToken = async (): Promise<string | null> => {
+  const refreshToken = await AsyncStorage.getItem(ASYNC_STORAGE_KEYS.refreshToken);
+  if (!refreshToken) return null;
+
+  try {
+    const response = await axios.post(
+      `${API_BASE_URL}${API_ENDPOINTS.refresh}`,
+      { refreshToken },
+      { timeout: 60000 }
+    );
+    const payload = response.data as any;
+    const accessToken = String(payload?.accessToken ?? "");
+    const nextRefreshToken = String(payload?.refreshToken ?? refreshToken);
+    if (!accessToken) return null;
+
+    await AsyncStorage.multiSet([
+      [ASYNC_STORAGE_KEYS.accessToken, accessToken],
+      [ASYNC_STORAGE_KEYS.refreshToken, nextRefreshToken],
+    ]);
+    return accessToken;
+  } catch {
+    console.warn("Le renouvellement de session a échoué.");
+    return null;
+  }
+};
 
 // ──────────────────────────────────────────────
 // Headers par défaut
@@ -117,6 +147,9 @@ api.interceptors.response.use(
       USE_REAL_WEB_BACKEND &&
       typeof err.config?.url === "string" &&
       err.config.url.includes("/api/auth/login-");
+    const isWebRefresh =
+      typeof err.config?.url === "string" &&
+      err.config.url.includes(API_ENDPOINTS.refresh);
 
     if (status === 401 && isWebLogin) {
       const message =
@@ -124,6 +157,37 @@ api.interceptors.response.use(
       return Promise.reject({
         status,
         userFriendlyMessage: message,
+        originalError: err.message,
+        data: apiData,
+      });
+    }
+
+    if (status === 401 && USE_REAL_WEB_BACKEND && !isWebLogin && !isWebRefresh) {
+      const request = err.config as RetryableRequestConfig | undefined;
+      if (request && !request._authRetry) {
+        request._authRetry = true;
+        if (!refreshInFlight) {
+          refreshInFlight = refreshAccessToken().finally(() => {
+            refreshInFlight = null;
+          });
+        }
+        const accessToken = await refreshInFlight;
+        if (accessToken) {
+          request.headers.Authorization = `Bearer ${accessToken}`;
+          return api.request(request);
+        }
+      }
+
+      await logout();
+      emitLogout();
+      showToast({
+        type: "error",
+        text1: "Session expirée",
+        text2: "Veuillez vous reconnecter",
+      });
+      return Promise.reject({
+        status,
+        userFriendlyMessage: "Session expirée",
         originalError: err.message,
         data: apiData,
       });

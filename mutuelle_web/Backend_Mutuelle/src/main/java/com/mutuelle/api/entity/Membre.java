@@ -1,5 +1,6 @@
 package com.mutuelle.api.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
@@ -54,6 +55,19 @@ public class Membre {
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @Column(name = "mot_de_passe", nullable = false)
     private String motDePasse;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @Column(name = "pin_hash", length = 100)
+    private String pinHash;
+
+    @JsonIgnore
+    @Column(name = "pin_tentatives", nullable = false)
+    @Builder.Default
+    private Integer pinTentatives = 0;
+
+    @JsonIgnore
+    @Column(name = "pin_verrouille_jusqua")
+    private LocalDateTime pinVerrouilleJusqua;
 
     @Column(name = "compte_verifie", nullable = false)
     @Builder.Default

@@ -1,5 +1,6 @@
 package com.mutuelle.api.service;
 
+import com.mutuelle.api.config.SecurityConfig;
 import com.mutuelle.api.dto.CreateMembreRequest;
 import com.mutuelle.api.dto.UpdateMembreRequest;
 import com.mutuelle.api.entity.Membre;
@@ -14,6 +15,10 @@ import com.mutuelle.api.entity.StatutVersement;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -48,11 +53,41 @@ public class MembreService {
 
     private final SecureRandom secureRandom = new SecureRandom();
 
+    @Value("${app.pin.max-attempts:5}")
+    private int pinMaxAttempts;
+
+    @Value("${app.pin.lock-minutes:15}")
+    private long pinLockMinutes;
+
+    private SecurityConfig.AppPrincipal currentPrincipal() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof SecurityConfig.AppPrincipal principal) {
+            return principal;
+        }
+        return null;
+    }
+
+    private void assertCanAccessMembre(String membreId) {
+        SecurityConfig.AppPrincipal principal = currentPrincipal();
+        if (principal == null || !"MEMBER".equals(principal.getRole())) {
+            return;
+        }
+        if (membreId != null && membreId.equals(principal.getMembreId())) {
+            return;
+        }
+        throw new AccessDeniedException("Accès refusé aux données d'un autre membre");
+    }
+
     public List<Membre> getAllMembres() {
+        SecurityConfig.AppPrincipal principal = currentPrincipal();
+        if (principal != null && "MEMBER".equals(principal.getRole())) {
+            throw new AccessDeniedException("Accès refusé à la liste des membres");
+        }
         return membreRepository.findAll();
     }
 
     public Optional<Membre> getMembreById(String id) {
+        assertCanAccessMembre(id);
         return membreRepository.findById(id);
     }
 
@@ -71,6 +106,7 @@ public class MembreService {
     }
 
     public Membre updateMembre(String id, Membre updated) {
+        assertCanAccessMembre(id);
         Membre existing = membreRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Membre avec l'id " + id + " n'existe pas"));
         
@@ -241,6 +277,7 @@ public class MembreService {
 
     @Transactional
     public Membre demanderChangementCouriel(String id, String nouvelleCouriel) {
+        assertCanAccessMembre(id);
         Membre membre = membreRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Membre avec l'id " + id + " n'existe pas"));
         if (nouvelleCouriel.equalsIgnoreCase(membre.getCouriel())) {
@@ -263,6 +300,7 @@ public class MembreService {
 
     @Transactional
     public Membre confirmerChangementCouriel(String id, String code) {
+        assertCanAccessMembre(id);
         Membre membre = membreRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Membre avec l'id " + id + " n'existe pas"));
         if (membre.getCourielEnAttente() == null
@@ -294,11 +332,52 @@ public class MembreService {
         return value != null && value.compareTo(BigDecimal.ZERO) > 0;
     }
 
+    public Membre definirPin(String membreId, String pin) {
+        assertCanAccessMembre(membreId);
+        if (pin == null || !pin.matches("\\d{4,6}")) {
+            throw new IllegalArgumentException("Le code PIN doit contenir 4 à 6 chiffres");
+        }
+        Membre existing = membreRepository.findById(membreId)
+                .orElseThrow(() -> new IllegalArgumentException("Membre avec l'id " + membreId + " n'existe pas"));
+        existing.setPinHash(passwordService.encodePin(pin));
+        existing.setPinTentatives(0);
+        existing.setPinVerrouilleJusqua(null);
+        log.info("Code PIN défini pour le membre {}", membreId);
+        return membreRepository.save(existing);
+    }
+
+    public boolean verifierPin(String membreId, String pin) {
+        assertCanAccessMembre(membreId);
+        Membre existing = membreRepository.findById(membreId)
+                .orElseThrow(() -> new IllegalArgumentException("Membre avec l'id " + membreId + " n'existe pas"));
+        if (existing.getPinVerrouilleJusqua() != null && existing.getPinVerrouilleJusqua().isAfter(LocalDateTime.now())) {
+            log.warn("Tentative de vérification du PIN sur un compte bloqué pour le membre {}", membreId);
+            throw new IllegalStateException("Code PIN temporairement bloqué");
+        }
+        if (existing.getPinHash() == null || !passwordService.matchesPin(pin, existing.getPinHash())) {
+            int tentatives = (existing.getPinTentatives() == null ? 0 : existing.getPinTentatives()) + 1;
+            existing.setPinTentatives(tentatives);
+            if (tentatives >= pinMaxAttempts) {
+                existing.setPinVerrouilleJusqua(LocalDateTime.now().plusMinutes(pinLockMinutes));
+                log.warn("Code PIN bloqué après {} tentatives pour le membre {}", tentatives, membreId);
+            } else {
+                log.warn("Vérification du PIN échouée (tentative {}) pour le membre {}", tentatives, membreId);
+            }
+            membreRepository.save(existing);
+            return false;
+        }
+        existing.setPinTentatives(0);
+        existing.setPinVerrouilleJusqua(null);
+        membreRepository.save(existing);
+        return true;
+    }
+
     public Membre modifierMotDePasse(String id, String nouveauMotDePasse) {
         return modifierMotDePasse(id, nouveauMotDePasse, null);
     }
 
     public Membre modifierMotDePasse(String id, String nouveauMotDePasse, String ancienMotDePasse) {
+        assertCanAccessMembre(id);
         Membre existing = membreRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Membre avec l'id " + id + " n'existe pas"));
 

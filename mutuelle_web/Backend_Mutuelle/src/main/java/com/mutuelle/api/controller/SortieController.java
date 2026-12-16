@@ -1,5 +1,6 @@
 package com.mutuelle.api.controller;
 
+import com.mutuelle.api.config.SecurityConfig;
 import com.mutuelle.api.dto.DemandeAideRequest;
 import com.mutuelle.api.dto.DemandePretRequest;
 import com.mutuelle.api.dto.DemandeRetraitRequest;
@@ -32,12 +33,14 @@ public class SortieController {
 
     @GetMapping("/membres/{membreId}/solde-total")
     public ResponseEntity<SoldeTotalResponse> obtenirSoldeTotal(@PathVariable String membreId) {
+        if (!peutLireMembre(membreId)) return ResponseEntity.status(403).build();
         SoldeTotalResponse response = sortieService.obtenirSoldeTotal(membreId);
         return ResponseEntity.ok(response);
     }
 
     @GetMapping("/membres/{membreId}/sorties")
     public ResponseEntity<List<Sortie>> obtenirSortiesDuMembre(@PathVariable String membreId) {
+        if (!peutLireMembre(membreId)) return ResponseEntity.status(403).build();
         return ResponseEntity.ok(sortieService.obtenirSortiesDuMembre(membreId));
     }
 
@@ -49,6 +52,7 @@ public class SortieController {
 
     @GetMapping("/membres/{membreId}/eligible-aide")
     public ResponseEntity<EligibilityResponse> verifierEligibiliteAide(@PathVariable String membreId) {
+        if (!peutLireMembre(membreId)) return ResponseEntity.status(403).build();
         EligibilityResponse response = sortieService.verifierEligibiliteAide(membreId);
         return ResponseEntity.ok(response);
     }
@@ -78,6 +82,7 @@ public class SortieController {
     @PostMapping("/sorties/demande-pret")
     public ResponseEntity<?> demanderPret(@Valid @RequestBody DemandePretRequest request) {
         try {
+            if (!peutAgirPourMembre(request.getMembreId())) return ResponseEntity.status(403).build();
             Sortie sortie = sortieService.demanderPret(request.getMembreId(), request.getMontant());
             return ResponseEntity.ok(sortie);
         } catch (IllegalStateException | IllegalArgumentException e) {
@@ -88,6 +93,7 @@ public class SortieController {
     @PostMapping("/sorties/demande-retrait")
     public ResponseEntity<?> demanderRetrait(@Valid @RequestBody DemandeRetraitRequest request) {
         try {
+            if (!peutAgirPourMembre(request.getMembreId())) return ResponseEntity.status(403).build();
             Sortie sortie = sortieService.demanderRetrait(request.getMembreId(), request.getMontant());
             return ResponseEntity.ok(sortie);
         } catch (IllegalStateException | IllegalArgumentException e) {
@@ -98,6 +104,7 @@ public class SortieController {
     @PostMapping("/sorties/demande-aide")
     public ResponseEntity<?> demanderAide(@Valid @RequestBody DemandeAideRequest request) {
         try {
+            if (!peutAgirPourMembre(request.getMembreId())) return ResponseEntity.status(403).build();
             Sortie sortie = sortieService.demanderAide(request.getMembreId(), request.getTypeAide());
             return ResponseEntity.ok(sortie);
         } catch (IllegalStateException | IllegalArgumentException e) {
@@ -160,6 +167,11 @@ public class SortieController {
     @PostMapping("/sorties/{id}/confirmer-membre")
     public ResponseEntity<?> confirmerMembre(@PathVariable String id) {
         try {
+            SecurityConfig.AppPrincipal principal = currentPrincipal();
+            if (principal != null && "MEMBER".equals(principal.getRole())
+                    && !sortieService.membrePossedeSortie(id, principal.getMembreId())) {
+                return ResponseEntity.status(403).build();
+            }
             Sortie sortie = sortieService.confirmerMembre(id);
             return ResponseEntity.ok(sortie);
         } catch (IllegalStateException | IllegalArgumentException e) {
@@ -170,9 +182,27 @@ public class SortieController {
     private boolean peutLireMembre(String membreId) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()) return false;
-        if (authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().startsWith("ROLE_")
-                && !"ROLE_MEMBRE".equals(a.getAuthority()))) return true;
-        return "ROLE_MEMBRE".equals(currentAuthority()) && membreId.equals(authentication.getName());
+        if (currentRole("MEMBER")) {
+            SecurityConfig.AppPrincipal principal = currentPrincipal();
+            return principal != null && membreId.equals(principal.getMembreId());
+        }
+        return currentRole("SECRETAIRE_GENERAL") || currentRole("PRESIDENT")
+                || currentRole("TRESORIER") || currentRole("COMMISSAIRE_AUX_COMPTES");
+    }
+
+    private boolean peutAgirPourMembre(String membreId) {
+        if (currentRole("SECRETAIRE_GENERAL")) return true;
+        SecurityConfig.AppPrincipal principal = currentPrincipal();
+        return principal != null && "MEMBER".equals(principal.getRole())
+                && membreId != null && membreId.equals(principal.getMembreId());
+    }
+
+    private SecurityConfig.AppPrincipal currentPrincipal() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof SecurityConfig.AppPrincipal principal) {
+            return principal;
+        }
+        return null;
     }
 
     private boolean currentRole(String role) {

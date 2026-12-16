@@ -1,5 +1,6 @@
 package com.mutuelle.api.controller;
 
+import com.mutuelle.api.config.SecurityConfig;
 import com.mutuelle.api.dto.LoginResponse;
 import com.mutuelle.api.dto.PenalitePretResponse;
 import com.mutuelle.api.dto.PretSoldeResponse;
@@ -80,8 +81,10 @@ public class PretController {
 
     private boolean isOwnLoan(String pretId) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        return authentication != null && authentication.getAuthorities().stream()
-                .anyMatch(a -> "ROLE_MEMBRE".equals(a.getAuthority()))
-                && remboursementService.membrePossedePret(pretId, authentication.getName());
+        if (authentication == null || !(authentication.getPrincipal() instanceof SecurityConfig.AppPrincipal principal)
+                || !"MEMBER".equals(principal.getRole())) {
+            return false;
+        }
+        return remboursementService.membrePossedePret(pretId, principal.getMembreId());
     }
 }

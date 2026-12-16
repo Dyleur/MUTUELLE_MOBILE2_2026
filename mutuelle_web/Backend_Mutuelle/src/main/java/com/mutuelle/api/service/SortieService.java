@@ -122,6 +122,12 @@ public class SortieService {
         return sortieRepository.findByMembreId(membreId);
     }
 
+    public boolean membrePossedeSortie(String sortieId, String membreId) {
+        return sortieRepository.findById(sortieId)
+                .map(sortie -> sortie.getMembre() != null && sortie.getMembre().getId().equals(membreId))
+                .orElse(false);
+    }
+
     public boolean estDemandePret(String sortieId) {
         return sortieRepository.findById(sortieId).map(s -> "pret".equals(s.getRaison()))
                 .orElseThrow(() -> new IllegalArgumentException("Sortie introuvable."));

@@ -1,9 +1,12 @@
 package com.mutuelle.api;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mutuelle.api.config.SecurityConfig;
 import com.mutuelle.api.dto.CreateMembreRequest;
 import com.mutuelle.api.entity.*;
 import com.mutuelle.api.repository.MembreRepository;
 import com.mutuelle.api.repository.ParametresGenerauxRepository;
+import com.mutuelle.api.repository.PosteRepository;
 import com.mutuelle.api.repository.VersementRepository;
 import com.mutuelle.api.repository.PretRepository;
 import com.mutuelle.api.service.MembreService;
@@ -23,6 +26,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -39,8 +46,11 @@ import com.mutuelle.api.repository.PenalitePretRepository;
 import com.mutuelle.api.repository.DistributionInteretsSessionRepository;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
+@AutoConfigureMockMvc
 class ApiApplicationTests {
 
     @Autowired
@@ -103,6 +113,15 @@ class ApiApplicationTests {
     @Autowired
     private ParametresGenerauxService parametresGenerauxService;
 
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private SecurityConfig.JwtService jwtService;
+
+    @Autowired
+    private PosteRepository posteRepository;
+
     private Exercice exerciceEnCours;
 
     @BeforeEach
@@ -117,6 +136,7 @@ class ApiApplicationTests {
         pretRepository.deleteAll();
         sortieRepository.deleteAll();
         versementRepository.deleteAll();
+        posteRepository.deleteAll();
         membreRepository.deleteAll();
         parametresGenerauxRepository.deleteAll();
         parametresAideRepository.deleteAll();
@@ -1227,5 +1247,130 @@ class ApiApplicationTests {
         assertThrows(IllegalStateException.class, () -> {
             remboursementService.appliquerPenalite(pretEnRetardId);
         });
+    }
+
+    private Membre creerMembreSecurite(String couriel) {
+        return membreRepository.save(Membre.builder()
+                .nom("TEST")
+                .prenom("Securite")
+                .couriel(couriel)
+                .telephone("677000001")
+                .motDePasse(passwordService.encode("Password123!"))
+                .compteVerifie(true)
+                .inscriptionPayee(true)
+                .solidaritePayee(true)
+                .detteSolidarite(BigDecimal.ZERO)
+                .detteInscription(BigDecimal.ZERO)
+                .epargne(BigDecimal.ZERO)
+                .interet(BigDecimal.ZERO)
+                .dette(BigDecimal.ZERO)
+                .etat("a jour")
+                .build());
+    }
+
+    private void creerPosteSecurite(Membre membre, IntitulePoste intitule, String login) {
+        posteRepository.save(Poste.builder()
+                .intitule(intitule)
+                .login(login)
+                .motDePasse(passwordService.encode("Password123!"))
+                .membre(membre)
+                .build());
+    }
+
+    private String loginToken(String url, String login, String password) throws Exception {
+        MvcResult result = mockMvc.perform(post(url)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"login\":\"" + login + "\",\"password\":\"" + password + "\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        return new ObjectMapper().readTree(result.getResponse().getContentAsString()).get("accessToken").asText();
+    }
+
+    @Test
+    void testSecuriteSansJeton401() throws Exception {
+        Membre membre = creerMembreSecurite("securite.a@test.com");
+
+        mockMvc.perform(get("/api/membres"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/membres/" + membre.getId()))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/auth/assistant")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"bonjour\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void testSecuriteAccesAutoriseRoleInterditEtAutreMembre() throws Exception {
+        Membre membreA = creerMembreSecurite("securite.alice@test.com");
+        Membre membreB = creerMembreSecurite("securite.bob@test.com");
+        creerPosteSecurite(membreA, IntitulePoste.SECRETAIRE_GENERAL, "sg.securite@test.com");
+        creerPosteSecurite(membreB, IntitulePoste.PRESIDENT, "president.securite@test.com");
+
+        String tokenMembre = loginToken("/api/auth/login-membre", "securite.alice@test.com", "Password123!");
+        String tokenSg = loginToken("/api/auth/login-administration", "sg.securite@test.com", "Password123!");
+        String tokenPresident = loginToken("/api/auth/login-administration", "president.securite@test.com", "Password123!");
+
+        mockMvc.perform(get("/api/membres").header("Authorization", "Bearer " + tokenSg))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/membres/" + membreA.getId()).header("Authorization", "Bearer " + tokenMembre))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/membres/" + membreB.getId()).header("Authorization", "Bearer " + tokenMembre))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/membres")
+                        .header("Authorization", "Bearer " + tokenMembre)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nom\":\"NOUVEAU\",\"prenom\":\"Membre\",\"couriel\":\"securite.nouveau@test.com\",\"telephone\":\"677000002\",\"inscriptionPayee\":false}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/membres")
+                        .header("Authorization", "Bearer " + tokenSg)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nom\":\"NOUVEAU\",\"prenom\":\"Membre\",\"couriel\":\"securite.nouveau@test.com\",\"telephone\":\"677000002\",\"inscriptionPayee\":false}"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/api/exercices/ouvrir")
+                        .header("Authorization", "Bearer " + tokenPresident)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void testSecuriteJetonFalsifie401() throws Exception {
+        creerMembreSecurite("securite.falsifie@test.com");
+        String token = loginToken("/api/auth/login-membre", "securite.falsifie@test.com", "Password123!");
+        String falsified = token.substring(0, token.length() - 3) + "xxx";
+
+        mockMvc.perform(get("/api/membres").header("Authorization", "Bearer " + falsified))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void membreDesactiveNePeutPasSeConnecterNiRenouvelerSaSession() throws Exception {
+        Membre membre = creerMembreSecurite("securite.inactif@test.com");
+        membre.setActif(false);
+        membreRepository.save(membre);
+
+        assertTrue(membreService.loginMembre("securite.inactif@test.com", "Password123!").isEmpty());
+        String refreshToken = jwtService.generateRefreshToken(membre.getId(), "MEMBER", membre.getId());
+        mockMvc.perform(post("/api/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + refreshToken + "\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void testPinHacheEtBlocageApresEssaisRepetes() {
+        Membre membre = creerMembreSecurite("securite.pin@test.com");
+
+        membreService.definirPin(membre.getId(), "1234");
+
+        Membre relu = membreRepository.findById(membre.getId()).orElseThrow();
+        assertNotEquals("1234", relu.getPinHash());
+        assertTrue(relu.getPinHash().startsWith("$2"));
+
+        for (int i = 0; i < 5; i++) {
+            assertFalse(membreService.verifierPin(membre.getId(), "9999"));
+        }
+        assertThrows(IllegalStateException.class, () -> membreService.verifierPin(membre.getId(), "1234"));
     }
 }

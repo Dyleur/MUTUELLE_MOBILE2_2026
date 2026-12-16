@@ -16,8 +16,8 @@ export const API_ENDPOINTS = {
   login: "/api/auth/login-membre",
   loginMembre: "/api/auth/login-membre",
   loginAdministration: "/api/auth/login-administration",
-  refresh: "/auth/refresh",
-  logout: "/auth/logout",
+  refresh: "/api/auth/refresh",
+  logout: "/api/auth/logout",
 
   // Members
   memberMe: "/api/members/me",

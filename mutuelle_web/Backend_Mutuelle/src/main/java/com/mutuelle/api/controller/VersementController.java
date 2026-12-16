@@ -1,5 +1,6 @@
 package com.mutuelle.api.controller;
 
+import com.mutuelle.api.config.SecurityConfig;
 import com.mutuelle.api.dto.DemandeInscriptionRequest;
 import com.mutuelle.api.dto.DemandeSolidariteRequest;
 import com.mutuelle.api.dto.DemandeEpargneRequest;
@@ -12,6 +13,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.List;
 
@@ -25,6 +28,7 @@ public class VersementController {
 
     @PostMapping("/inscription")
     public ResponseEntity<?> demanderInscription(@Valid @RequestBody DemandeInscriptionRequest request) {
+        if (!peutAgirPourMembre(request.getMembreId())) return ResponseEntity.status(403).build();
         try {
             Versement versement = versementService.demanderInscription(request.getMembreId(), request.getMontant());
             return ResponseEntity.status(HttpStatus.CREATED).body(versement);
@@ -38,6 +42,7 @@ public class VersementController {
 
     @PostMapping("/solidarite")
     public ResponseEntity<?> demanderSolidarite(@Valid @RequestBody DemandeSolidariteRequest request) {
+        if (!peutAgirPourMembre(request.getMembreId())) return ResponseEntity.status(403).build();
         try {
             Versement versement = versementService.demanderSolidarite(request.getMembreId(), request.getMontant());
             return ResponseEntity.status(HttpStatus.CREATED).body(versement);
@@ -51,6 +56,7 @@ public class VersementController {
 
     @PostMapping("/epargne")
     public ResponseEntity<?> demanderEpargne(@Valid @RequestBody DemandeEpargneRequest request) {
+        if (!peutAgirPourMembre(request.getMembreId())) return ResponseEntity.status(403).build();
         try {
             Versement versement = versementService.demanderEpargne(request.getMembreId(), request.getMontant());
             return ResponseEntity.status(HttpStatus.CREATED).body(versement);
@@ -80,6 +86,7 @@ public class VersementController {
     public ResponseEntity<List<Versement>> obtenirVersementsDuMembre(
             @PathVariable String membreId,
             @RequestParam(required = false) String raison) {
+        if (!peutLireMembre(membreId)) return ResponseEntity.status(403).build();
         if (raison != null && !raison.isBlank()) {
             try {
                 return ResponseEntity.ok(
@@ -124,5 +131,30 @@ public class VersementController {
 
     private static RaisonVersement parseRaison(String raison) {
         return RaisonVersement.valueOf(raison.trim().toLowerCase());
+    }
+
+    private boolean peutLireMembre(String membreId) {
+        SecurityConfig.AppPrincipal principal = currentPrincipal();
+        if (principal == null) return false;
+        if ("MEMBER".equals(principal.getRole())) {
+            return membreId.equals(principal.getMembreId());
+        }
+        return List.of("SECRETAIRE_GENERAL", "PRESIDENT", "TRESORIER", "COMMISSAIRE_AUX_COMPTES")
+                .contains(principal.getRole());
+    }
+
+    private boolean peutAgirPourMembre(String membreId) {
+        SecurityConfig.AppPrincipal principal = currentPrincipal();
+        return principal != null && ("SECRETAIRE_GENERAL".equals(principal.getRole())
+                || ("MEMBER".equals(principal.getRole()) && membreId != null
+                        && membreId.equals(principal.getMembreId())));
+    }
+
+    private SecurityConfig.AppPrincipal currentPrincipal() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof SecurityConfig.AppPrincipal principal) {
+            return principal;
+        }
+        return null;
     }
 }

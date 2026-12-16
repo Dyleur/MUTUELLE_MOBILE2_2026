@@ -1,6 +1,6 @@
 package com.mutuelle.api;
 
-import com.mutuelle.api.security.AccessTokenService;
+import com.mutuelle.api.config.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -16,12 +16,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class L7SecurityIntegrationTests {
     @Autowired private MockMvc mockMvc;
-    @Autowired private AccessTokenService tokenService;
+    @Autowired private SecurityConfig.JwtService jwtService;
 
     @Test
-    void memberAndTreasurerCannotWriteRepayments() throws Exception {
-        String member = tokenService.issue("member-id", "MEMBRE", "member");
-        String treasurer = tokenService.issue("treasurer-id", "TRESORIER", "administration");
+    void memberCannotRepayAnotherMembersLoanAndTreasurerCannotRequestRepayment() throws Exception {
+        String member = jwtService.generateAccessToken("member-id", "MEMBER", "member-id");
+        String treasurer = jwtService.generateAccessToken("treasurer-id", "TRESORIER", null);
         String body = "{\"pretId\":\"loan-id\",\"montant\":100}";
 
         mockMvc.perform(post("/api/remboursements").header("Authorization", "Bearer " + member)
@@ -34,7 +34,7 @@ class L7SecurityIntegrationTests {
 
     @Test
     void secretaryTokenPassesRoleGate() throws Exception {
-        String secretary = tokenService.issue("secretary-id", "SECRETAIRE_GENERAL", "administration");
+        String secretary = jwtService.generateAccessToken("secretary-id", "SECRETAIRE_GENERAL", null);
         mockMvc.perform(post("/api/remboursements").header("Authorization", "Bearer " + secretary)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"pretId\":\"missing\",\"montant\":100}"))
@@ -44,24 +44,48 @@ class L7SecurityIntegrationTests {
     @Test
     void loanRepaymentDetailsRequireAuthentication() throws Exception {
         mockMvc.perform(get("/api/prets/missing/solde"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/prets/missing/penalite"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/prets/missing/remboursements"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
     void memberCanOnlyListTheirOwnLoansAndInvalidTokensAreRejected() throws Exception {
-        String member = tokenService.issue("member-id", "MEMBRE", "member");
+        String member = jwtService.generateAccessToken("member-id", "MEMBER", "member-id");
         mockMvc.perform(get("/api/membres/member-id/prets")
                         .header("Authorization", "Bearer " + member))
                 .andExpect(status().isOk());
         mockMvc.perform(get("/api/membres/another-member/prets")
                         .header("Authorization", "Bearer " + member))
                 .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/membres/another-member/solde-total")
+                        .header("Authorization", "Bearer " + member))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/operations")
+                        .header("Authorization", "Bearer " + member))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/operations/membre/member-id")
+                        .header("Authorization", "Bearer " + member))
+                .andExpect(status().isOk());
         mockMvc.perform(get("/api/prets/missing/solde")
                         .header("Authorization", "Bearer invalid-token"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void memberCannotSubmitFinancialRequestsForAnotherMember() throws Exception {
+        String member = jwtService.generateAccessToken("member-id", "MEMBER", "member-id");
+        mockMvc.perform(post("/api/sorties/demande-pret")
+                        .header("Authorization", "Bearer " + member)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"membreId\":\"another-member\",\"montant\":100}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/versements/epargne")
+                        .header("Authorization", "Bearer " + member)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"membreId\":\"another-member\",\"montant\":100}"))
+                .andExpect(status().isForbidden());
     }
 }

@@ -15,7 +15,7 @@ interface AuthTokens {
   refresh: string;
 }
 
-/** Déconnecte l'utilisateur localement; les bearer tokens expirent après une heure. */
+/** Déconnecte l'utilisateur localement; les jetons d'accès sont renouvelables. */
 export const logout = async () => {
   await AsyncStorage.multiRemove([
     ASYNC_STORAGE_KEYS.accessToken,
@@ -30,7 +30,7 @@ export const logout = async () => {
  * - membre      -> POST /api/auth/login-membre
  * - administration -> POST /api/auth/login-administration
  * Le corps est { login, password } et la réponse { success, message, data }.
- * Le backend émet un jeton signé de courte durée avec le rôle vérifié.
+ * Le backend émet un jeton d'accès et un jeton de renouvellement signés.
  */
 export const login = async (
   identifier: string,
@@ -67,6 +67,8 @@ export const login = async (
   }
   const accessToken = String(payload?.accessToken ?? "");
   if (!accessToken) throw new Error("Le backend n'a pas fourni de jeton d'accès.");
+  const refresh = String(payload?.refreshToken ?? "");
+  if (!refresh) throw new Error("Le backend n'a pas fourni de jeton de renouvellement.");
 
   // Nettoyage des anciens jetons d'accès s'ils existent encore sur l'appareil.
   await AsyncStorage.multiRemove([
@@ -75,14 +77,26 @@ export const login = async (
   ]);
   await AsyncStorage.multiSet([
     [ASYNC_STORAGE_KEYS.accessToken, accessToken],
+    [ASYNC_STORAGE_KEYS.refreshToken, refresh],
     [ASYNC_STORAGE_KEYS.currentUser, JSON.stringify(user)],
   ]);
-  return { tokens: { access: accessToken, refresh: "" }, user };
+  return { tokens: { access: accessToken, refresh }, user };
 };
 
-/** Le backend web ne gère pas les refresh tokens. */
-export const refreshToken = async (_refresh: string): Promise<AuthTokens> => {
-  throw unavailableError();
+/** Renouvelle les jetons auprès du backend et conserve la rotation du refresh token. */
+export const refreshToken = async (refresh: string): Promise<AuthTokens> => {
+  const response: any = await api.post(API_ENDPOINTS.refresh, { refreshToken: refresh });
+  const payload = response?.data ?? response;
+  const access = String(payload?.accessToken ?? "");
+  const rotatedRefresh = String(payload?.refreshToken ?? refresh);
+  if (!access || !rotatedRefresh) {
+    throw new Error("Réponse de renouvellement des jetons inattendue.");
+  }
+  await AsyncStorage.multiSet([
+    [ASYNC_STORAGE_KEYS.accessToken, access],
+    [ASYNC_STORAGE_KEYS.refreshToken, rotatedRefresh],
+  ]);
+  return { access, refresh: rotatedRefresh };
 };
 
 export const getStoredUser = async (): Promise<User | null> => {
@@ -96,7 +110,8 @@ export const getStoredUser = async (): Promise<User | null> => {
   }
 };
 
-export const getStoredRefreshToken = async (): Promise<string | null> => null;
+export const getStoredRefreshToken = async (): Promise<string | null> =>
+  AsyncStorage.getItem(ASYNC_STORAGE_KEYS.refreshToken);
 
 /** Mise à jour du profil réel via PUT /api/membres/{id}. */
 export const updateProfile = async (updates: Partial<User>): Promise<User> => {
