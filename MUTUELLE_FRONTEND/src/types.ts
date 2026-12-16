@@ -86,6 +86,9 @@ export interface Pret {
   dateEcheance?: string | null;
   statut?: string;
   dateRemboursement?: string | null;
+  /** Nombre de pénalités de retard déjà ajoutées au montant à rembourser (backend V31). */
+  penalitesAppliquees?: number | null;
+  dateDernierePenalite?: string | null;
 }
 
 export interface Remboursement {

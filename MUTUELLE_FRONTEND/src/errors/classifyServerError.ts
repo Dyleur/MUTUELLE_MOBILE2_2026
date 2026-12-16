@@ -5,7 +5,8 @@
  *  - invalid   : entrée invalide (400 avec erreurs de champ / `details`)
  *  - business  : refus métier (409, 422, `success:false`, 404, route non publiée)
  *  - forbidden : droit insuffisant (401, 403, écriture tentée en lecture seule)
- *  - outage    : panne (pas de réponse, délai dépassé, 5xx)
+ *  - outage    : panne. Trois cas distincts à l'écran : réseau coupé, délai dépassé (serveur
+ *                qui se réveille) et erreur interne du serveur (5xx, le serveur a bien répondu).
  *
  * Lit le format d'erreur cible du contrat (§5 : code, message, details, horodatage)
  * ainsi que la forme actuelle du backend ({ success: false, message }).
@@ -36,7 +37,7 @@ const DEFAULT_MESSAGES: Record<ServerErrorKind, string> = {
   invalid: "Certaines informations saisies ne sont pas valides.",
   business: "L'opération a été refusée.",
   forbidden: "Votre rôle ne permet pas cette action.",
-  outage: "Le serveur ne répond pas. Vérifiez la connexion puis réessayez.",
+  outage: "Impossible de joindre la mutuelle. Vérifiez votre connexion Internet puis réessayez.",
 };
 
 /** Mots qui trahissent un message technique : on ne les montre jamais à l'utilisateur. */
@@ -105,7 +106,7 @@ export function classifyServerError(error: unknown): ClassifiedError {
     return err as ClassifiedError;
   }
   if (error instanceof RouteNotPublishedError) {
-    return build("business", "Cette fonction attend la publication de sa route au contrat API.");
+    return build("business", "Cette fonction sera bientôt disponible.", { title: "En attente de contrat" });
   }
 
   const status: number | undefined = err.status;
@@ -113,8 +114,15 @@ export function classifyServerError(error: unknown): ClassifiedError {
   const code: string | undefined = typeof data?.code === "string" ? data.code : undefined;
   const rawMessage = data?.message ?? (typeof data === "string" ? data : undefined);
 
-  if (err.network || err.timeout || (status !== undefined && status >= 500)) {
-    return build("outage", DEFAULT_MESSAGES.outage, { status });
+  if (status !== undefined && status >= 500) {
+    return build("outage", "L'opération n'a pas pu aboutir. Réessayez ; si le problème continue, prévenez l'administrateur.",
+      { status, title: "Une erreur est survenue" });
+  }
+  if (err.timeout) {
+    return build("outage", "Le service démarre peut-être (jusqu'à une minute). Patientez puis réessayez.", { title: "Réponse trop lente" });
+  }
+  if (err.network) {
+    return build("outage", "Impossible de joindre la mutuelle. Vérifiez votre connexion Internet puis réessayez.", { title: "Pas de connexion" });
   }
   if (status === 401 || status === 403) {
     return build("forbidden", cleanMessage(rawMessage, "forbidden"), { status, code });

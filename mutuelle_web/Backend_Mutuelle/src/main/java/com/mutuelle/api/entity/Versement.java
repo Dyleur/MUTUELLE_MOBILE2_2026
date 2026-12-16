@@ -34,7 +34,7 @@ public class Versement {
     private LocalDateTime dateVersement;
 
     @NotNull(message = "Le membre effectuant le versement est obligatoire")
-    @ManyToOne(optional = false, fetch = FetchType.LAZY)
+    @ManyToOne(optional = false, fetch = FetchType.EAGER)
     @JoinColumn(name = "membre_id", nullable = false)
     private Membre membre;
 

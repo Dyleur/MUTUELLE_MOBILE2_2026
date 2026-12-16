@@ -24,7 +24,7 @@ export default function RemboursementsScreen({ breadcrumb }: { breadcrumb: strin
   const decide = (r: Remboursement, ok: boolean) => {
     setSel(null);
     op.ask({ title: ok ? "Valider le remboursement" : "Refuser le remboursement", destructive: !ok,
-      message: ok ? "Le serveur réduit le reste dû du prêt concerné." : "Aucun montant ne sera imputé.",
+      message: ok ? "Le reste à rembourser de l'emprunt sera diminué d'autant." : "Aucun montant ne sera imputé.",
       details: [{ label: "Membre", value: fullName(r.pret?.membre) }, { label: "Montant", value: fcfa(r.montant) }],
       run: () => (ok ? remboursementsApi.valider(r.id) : remboursementsApi.refuser(r.id)), success: ok ? "Remboursement validé" : "Remboursement refusé" });
   };
@@ -81,10 +81,10 @@ const RembForm: React.FC<{ options: Option[]; onClose: () => void; onSubmit: (pr
   const [err, setErr] = useState<string | null>(null);
   return (
     <Modal visible title="Enregistrer un remboursement" onClose={onClose}>
-      <Text style={styles.muted}>Le serveur refuse un montant supérieur au reste dû.</Text>
+      <Text style={styles.muted}>Le montant ne peut pas dépasser le reste à rembourser.</Text>
       <Select label="Prêt en cours" value={pretId} onChange={setPretId} options={options} placeholder="Choisir un prêt" />
       <TextField label="Montant (FCFA)" value={raw} onChangeText={setRaw} keyboardType="numeric" error={err} />
-      <Button title="Continuer" iconRight="arrow-up-right" fullWidth style={{ marginTop: 22 }} onPress={() => {
+      <Button title="Vérifier" iconRight="arrow-up-right" fullWidth style={{ marginTop: 22 }} onPress={() => {
         const n = parseAmount(raw);
         if (!pretId) return setErr("Choisissez un prêt.");
         if (n === null) return setErr("Saisissez un montant positif.");

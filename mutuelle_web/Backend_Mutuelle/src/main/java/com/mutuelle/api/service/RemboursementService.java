@@ -154,9 +154,15 @@ public class RemboursementService {
         parametres.setCaisseEpargnes(caisseEpargnes.add(remboursement.getMontant()));
         parametresGenerauxRepository.save(parametres);
 
-        // 3. Mettre à jour le statut du prêt et la date de remboursement
+        // 3. Diminuer le reste dû du prêt, puis mettre à jour son statut et sa date de remboursement
+        BigDecimal resteDuPret = pret.getMontantARembourser() != null ? pret.getMontantARembourser() : BigDecimal.ZERO;
+        BigDecimal nouveauReste = resteDuPret.subtract(remboursement.getMontant());
+        if (nouveauReste.compareTo(BigDecimal.ZERO) < 0) {
+            nouveauReste = BigDecimal.ZERO;
+        }
+        pret.setMontantARembourser(nouveauReste);
         pret.setDateRemboursement(remboursement.getDateRemboursement());
-        if (nouvelleDette.compareTo(BigDecimal.ZERO) == 0) {
+        if (nouveauReste.compareTo(BigDecimal.ZERO) == 0 || nouvelleDette.compareTo(BigDecimal.ZERO) == 0) {
             pret.setStatut("rembourse");
             log.info("[EMPRUNT - SOLDE] L'emprunt {} du membre {} a été entièrement remboursé.",
                     pret.getId(), membre.getCouriel());
@@ -250,58 +256,116 @@ public class RemboursementService {
         return result;
     }
 
-    public void appliquerPenalite(String pretId) {
-        exerciceService.requireExerciceEnCours();
-        Pret pret = pretRepository.findById(pretId)
-                .orElseThrow(() -> new IllegalArgumentException("L'emprunt avec l'id " + pretId + " n'existe pas"));
+    /** Intervalle entre deux pénalités de retard sur un même emprunt. */
+    static final int MOIS_ENTRE_PENALITES = 3;
 
+    /**
+     * Nombre total de pénalités dues à la date {@code now} : une à l'échéance,
+     * puis une de plus à chaque période complète de 3 mois, tant que l'emprunt n'est pas remboursé.
+     */
+    static int penalitesDues(Pret pret, LocalDateTime now) {
+        if (pret.getDateEcheance() == null || now.isBefore(pret.getDateEcheance())) {
+            return 0;
+        }
+        int dues = 1;
+        while (!now.isBefore(pret.getDateEcheance().plusMonths((long) MOIS_ENTRE_PENALITES * dues))) {
+            dues++;
+        }
+        return dues;
+    }
+
+    /** Date de la prochaine pénalité pour cet emprunt. */
+    static LocalDateTime prochainePenalite(Pret pret) {
+        int deja = pret.getPenalitesAppliquees() != null ? pret.getPenalitesAppliquees() : 0;
+        return pret.getDateEcheance().plusMonths((long) MOIS_ENTRE_PENALITES * deja);
+    }
+
+    /**
+     * Applique à un emprunt les pénalités dues et pas encore appliquées.
+     * Chaque pénalité ajoute le montant paramétré au montant à rembourser et à la dette du membre.
+     *
+     * @return le nombre de pénalités ajoutées (0 si rien n'était dû)
+     */
+    int appliquerPenalitesDues(Pret pret, LocalDateTime now, Exercice exercice, BigDecimal montantPenalite) {
         if (!"non rembourse".equals(pret.getStatut())) {
-            throw new IllegalStateException("L'emprunt est déjà remboursé");
+            return 0;
         }
-
-        LocalDateTime now = simulationClock.now();
-        if (now.isBefore(pret.getDateEcheance())) {
-            throw new IllegalStateException(
-                    "L'emprunt n'est pas encore arrivé à échéance (échéance: "
-                            + pret.getDateEcheance()
-                            + ", date actuelle: "
-                            + now
-                            + ")");
+        int deja = pret.getPenalitesAppliquees() != null ? pret.getPenalitesAppliquees() : 0;
+        int aAppliquer = penalitesDues(pret, now) - deja;
+        if (aAppliquer <= 0 || montantPenalite.signum() <= 0) {
+            return 0;
         }
-
-        ParametresGeneraux params = parametresGenerauxService.getParametres();
-        BigDecimal penaliteFixe = params.getMontantPenaliteRetard() != null ? params.getMontantPenaliteRetard() : BigDecimal.ZERO;
-
         Membre membre = pret.getMembre();
-        BigDecimal montantRestant = membre.getDette() != null ? membre.getDette() : BigDecimal.ZERO;
+        BigDecimal total = montantPenalite.multiply(BigDecimal.valueOf(aAppliquer));
+        BigDecimal reste = pret.getMontantARembourser() != null ? pret.getMontantARembourser() : BigDecimal.ZERO;
+        pret.setMontantARembourser(reste.add(total));
+        pret.setPenalitesAppliquees(deja + aAppliquer);
+        pret.setDateDernierePenalite(now);
+        pretRepository.save(pret);
 
-        BigDecimal tauxInteret = params.getTauxInteretEmprunts() != null ? params.getTauxInteretEmprunts() : BigDecimal.ZERO;
-        BigDecimal interetCalcule = montantRestant.multiply(tauxInteret).setScale(2, java.math.RoundingMode.HALF_UP);
-
-        BigDecimal montantADeduire = penaliteFixe.add(interetCalcule);
-
-        BigDecimal epargneActuelle = membre.getEpargne() != null ? membre.getEpargne() : BigDecimal.ZERO;
-        if (epargneActuelle.compareTo(montantADeduire) < 0) {
-            throw new IllegalStateException("Le membre n'a pas assez d'épargne (" + epargneActuelle + ") pour payer la pénalité (" + montantADeduire + ")");
-        }
-
-        membre.setEpargne(epargneActuelle.subtract(montantADeduire));
+        BigDecimal dette = membre.getDette() != null ? membre.getDette() : BigDecimal.ZERO;
+        membre.setDette(dette.add(total));
         membreRepository.save(membre);
 
-        BigDecimal caisseEpargnes = params.getCaisseEpargnes() != null ? params.getCaisseEpargnes() : BigDecimal.ZERO;
-        params.setCaisseEpargnes(caisseEpargnes.subtract(montantADeduire));
-        parametresGenerauxRepository.save(params);
+        for (int k = deja + 1; k <= deja + aAppliquer; k++) {
+            journal.enregistrer(
+                    com.mutuelle.api.entity.TypeOperation.PENALITE,
+                    montantPenalite,
+                    membre,
+                    exercice,
+                    // Une référence par pénalité : le journal refuse les doublons (type, référence).
+                    "pret-penalite-" + k,
+                    pret.getId(),
+                    "Pénalité de retard n°" + k + " (emprunt du "
+                            + pret.getDatePret().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ")");
+        }
+        log.info("[PENALITE] {} pénalité(s) ajoutée(s) à l'emprunt {} de {} (+{}).",
+                aAppliquer, pret.getId(), membre.getCouriel(), total);
+        return aAppliquer;
+    }
 
-        journal.enregistrer(
-                com.mutuelle.api.entity.TypeOperation.PENALITE,
-                montantADeduire,
-                membre,
-                exerciceService.requireExerciceEnCours(),
-                "pret-penalite",
-                pretId,
-                "Pénalité de retard appliquée sur l'emprunt " + pretId);
+    /**
+     * Bouton « Appliquer la pénalité de retard » : applique les pénalités dues de cet emprunt.
+     * Refuse avec un message clair si aucune n'est due.
+     */
+    public int appliquerPenalite(String pretId) {
+        Exercice exercice = exerciceService.requireExerciceEnCours();
+        Pret pret = pretRepository.findById(pretId)
+                .orElseThrow(() -> new IllegalArgumentException("Cet emprunt n'existe pas."));
+        if (!"non rembourse".equals(pret.getStatut())) {
+            throw new IllegalStateException("Cet emprunt est déjà remboursé.");
+        }
+        LocalDateTime now = simulationClock.now();
+        BigDecimal montant = montantPenalite();
+        int ajoutees = appliquerPenalitesDues(pret, now, exercice, montant);
+        if (ajoutees == 0) {
+            throw new IllegalStateException("Aucune pénalité due pour le moment. Prochaine pénalité le "
+                    + prochainePenalite(pret).toLocalDate().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                    + ".");
+        }
+        return ajoutees;
+    }
 
-        log.info("[PENALITE - APPLICATION] Pénalité de retard appliquée pour l'emprunt {} du membre {}. Montant déduit de l'épargne: {} (Pénalité fixe: {}, Intérêts de retard: {}). Épargne restante: {}.",
-                pretId, membre.getCouriel(), montantADeduire, penaliteFixe, interetCalcule, membre.getEpargne());
+    /**
+     * Applique automatiquement les pénalités dues sur tous les emprunts non remboursés.
+     * Appelée au démarrage et chaque jour ; sans exercice en cours, ne fait rien.
+     */
+    public int appliquerPenalitesEchues() {
+        java.util.Optional<Exercice> exercice = exerciceService.getExerciceEnCours();
+        if (exercice.isEmpty()) {
+            return 0;
+        }
+        LocalDateTime now = simulationClock.now();
+        BigDecimal montant = montantPenalite();
+        int total = 0;
+        for (Pret pret : pretRepository.findAll()) {
+            total += appliquerPenalitesDues(pret, now, exercice.get(), montant);
+        }
+        return total;
+    }
+
+    private BigDecimal montantPenalite() {
+        BigDecimal m = parametresGenerauxService.getParametres().getMontantPenaliteRetard();
+        return m != null ? m : BigDecimal.ZERO;
     }
 }

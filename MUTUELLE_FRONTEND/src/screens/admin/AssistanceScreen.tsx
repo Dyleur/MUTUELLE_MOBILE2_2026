@@ -26,8 +26,8 @@ export default function AssistanceScreen({ breadcrumb }: { breadcrumb: string[] 
       <ScreenHeader variant="stack" breadcrumb={breadcrumb} eyebrow="SOLIDARITÉ & ASSISTANCE" title="Assistance"
         subtitle="Les aides versées aux membres lors d'un événement particulier."
         actions={op.canWrite ? <>
-          <Button title="Nouveau type d'aide" icon="plus" variant="secondary" onPress={() => setTypeForm({})} />
-          <Button title="Demande d'assistance" icon="life-buoy" onPress={() => setDemande(true)} />
+          <Button title="Ajouter un type d'aide" icon="plus" variant="secondary" onPress={() => setTypeForm({})} />
+          <Button title="Demander une assistance" icon="life-buoy" onPress={() => setDemande(true)} />
         </> : <Badge label="Lecture seule" tone="info" />} />
 
       <Panel>
@@ -47,7 +47,7 @@ export default function AssistanceScreen({ breadcrumb }: { breadcrumb: string[] 
 
       {typeForm ? <TypeForm initial={typeForm.t} onClose={() => setTypeForm(null)}
         onDelete={typeForm.t ? () => { const t = typeForm.t!; setTypeForm(null);
-          op.ask({ title: "Supprimer le type d'aide", destructive: true, message: "Le serveur refuse si ce type est déjà utilisé.", details: [{ label: "Type", value: t.typeAide }],
+          op.ask({ title: "Supprimer le type d'aide", destructive: true, message: "Impossible si ce type d'aide a déjà été utilisé.", details: [{ label: "Type", value: t.typeAide }],
             run: () => aidesApi.supprimer(t.id), success: "Type d'aide supprimé" }); } : undefined}
         onSubmit={(typeAide, montant) => { const t = typeForm.t; setTypeForm(null);
           op.ask({ title: t ? "Modifier le type d'aide" : "Créer le type d'aide", details: [{ label: "Type", value: typeAide }, { label: "Montant", value: fcfa(montant) }],
@@ -73,7 +73,7 @@ const TypeForm: React.FC<{ initial?: ParametresAide; onClose: () => void; onSubm
       <TextField label="Montant (FCFA)" value={raw} onChangeText={setRaw} keyboardType="numeric" error={err} />
       <View style={styles.actions}>
         {onDelete ? <Button title="Supprimer" icon="trash-2" variant="secondary" onPress={onDelete} style={{ flex: 1 }} /> : null}
-        <Button title="Continuer" iconRight="arrow-up-right" style={{ flex: 1 }} onPress={() => {
+        <Button title="Vérifier" iconRight="arrow-up-right" style={{ flex: 1 }} onPress={() => {
           const n = parseAmount(raw);
           if (!t.trim()) return setErr("Indiquez le type d'aide.");
           if (n === null) return setErr("Saisissez un montant positif.");
@@ -92,7 +92,7 @@ const DemandeForm: React.FC<{ types: ParametresAide[]; onClose: () => void; onSu
   const elig = useQuery({ queryKey: ["eligible-aide", mid], queryFn: () => membresApi.eligibiliteAide(mid), enabled: !!mid, retry: 0 });
   return (
     <Modal visible title="Demande d'assistance" onClose={onClose}>
-      <Text style={styles.muted}>L'éligibilité est calculée par le serveur.</Text>
+      <Text style={styles.muted}>L'éligibilité est vérifiée à l'enregistrement.</Text>
       <MemberPicker value={mid} onChange={setMid} />
       {mid ? (
         <InfoBox>
@@ -106,7 +106,7 @@ const DemandeForm: React.FC<{ types: ParametresAide[]; onClose: () => void; onSu
       ) : null}
       <Select label="Type d'aide" value={type} onChange={setType} options={types.map((t) => ({ value: t.typeAide, label: t.typeAide, sub: fcfa(t.montant) }))} />
       {err ? <Text style={[styles.muted, { color: COLORS.destructive, marginTop: 8 }]}>{err}</Text> : null}
-      <Button title="Continuer" iconRight="arrow-up-right" fullWidth style={{ marginTop: 22 }} disabled={elig.data?.eligible === false}
+      <Button title="Vérifier" iconRight="arrow-up-right" fullWidth style={{ marginTop: 22 }} disabled={elig.data?.eligible === false}
         onPress={() => { if (!mid || !type) return setErr("Choisissez un membre et un type d'aide."); onSubmit(mid, type, fullName(membres.data?.find((m) => m.id === mid))); }} />
     </Modal>
   );

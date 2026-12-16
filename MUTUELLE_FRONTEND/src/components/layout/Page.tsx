@@ -22,7 +22,7 @@ export const Page: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         <Text style={styles.footText}>La solidarité nous rassemble.</Text>
         <View style={styles.live}>
           <View style={[styles.dot, fetching && { backgroundColor: COLORS.warning }]} />
-          <Text style={styles.footText}>{fetching ? "Synchronisation…" : "Données du serveur"}</Text>
+          <Text style={styles.footText}>{fetching ? "Mise à jour…" : "Données à jour"}</Text>
         </View>
       </View>
     </ScrollView>

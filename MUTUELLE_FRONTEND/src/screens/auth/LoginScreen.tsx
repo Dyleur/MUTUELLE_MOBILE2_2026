@@ -5,7 +5,6 @@ import { Button, Icon, ServerErrorView, TextField } from "../../components/ui";
 import { Logo } from "../../components/layout/Logo";
 import { COLORS, FONTS, RADIUS, SHADOW, TYPOGRAPHY, withAlpha } from "../../theme/tokens";
 import { useResponsive } from "../../theme/useResponsive";
-import { API_BASE_URL } from "../../api/client";
 import { businessError, classifyServerError, invalidInputError } from "../../errors/classifyServerError";
 import { AccountKind, useSession } from "../../session/SessionContext";
 
@@ -89,7 +88,6 @@ export default function LoginScreen() {
       {error ? <ServerErrorView error={error} mode="inline" title="Connexion impossible" onRetry={submit} /> : null}
 
       <Button title="Se connecter" iconRight="arrow-up-right" onPress={submit} loading={loading} fullWidth style={{ marginTop: 22 }} />
-      <Text style={styles.server}>{`Serveur : ${API_BASE_URL}`}</Text>
     </View>
   );
 
@@ -137,5 +135,4 @@ const styles = StyleSheet.create({
   switchOn: { backgroundColor: COLORS.card, ...SHADOW },
   switchText: { fontFamily: FONTS.medium, fontSize: 13, color: COLORS.mutedForeground },
   switchTextOn: { fontFamily: FONTS.semibold, color: COLORS.primary },
-  server: { ...TYPOGRAPHY.tiny, color: COLORS.mutedForeground, marginTop: 14, textAlign: "center" },
 });

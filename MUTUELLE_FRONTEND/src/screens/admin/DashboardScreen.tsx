@@ -54,7 +54,7 @@ export default function DashboardScreen() {
         actions={
           <>
             <View style={styles.date}><Icon name="calendar" size={15} color={COLORS.mutedForeground} /><Text style={styles.dateText}>{longToday()}</Text></View>
-            {!isReadOnly ? <Button title="Nouvelle opération" icon="plus" onPress={() => open("epargne")} /> : <Badge label="Lecture seule" tone="info" />}
+            {!isReadOnly ? <Button title="Enregistrer une opération" icon="plus" onPress={() => open("epargne")} /> : <Badge label="Lecture seule" tone="info" />}
           </>
         }
       />
@@ -66,10 +66,10 @@ export default function DashboardScreen() {
         onLink={() => open("exercices")}
       />
 
-      <AsyncContent isLoading={bilan.isLoading} error={bilan.error} onRetry={() => bilan.refetch()} loadingLabel="Calcul du bilan par le serveur…">
+      <AsyncContent isLoading={bilan.isLoading} error={bilan.error} onRetry={() => bilan.refetch()} loadingLabel="Calcul du bilan…">
         <View style={[styles.grid, { marginTop: 22 }]}>
           {[
-            <StatCard key="t" label="Trésor de la mutuelle (caisses)" value={amount(b?.caisses.total)} icon="briefcase" tone="mint" trend={`Épargne : ${amount(b?.caisses.epargne)} FCFA`} sub="Total des trois caisses, calculé par le serveur" neutral />,
+            <StatCard key="t" label="Trésor de la mutuelle (caisses)" value={amount(b?.caisses.total)} icon="briefcase" tone="mint" trend={`Épargne : ${amount(b?.caisses.epargne)} FCFA`} sub="Total des trois caisses" neutral />,
             <StatCard key="m" label="Membres inscrits" value={amount(b?.effectifs.total)} icon="users" tone="blue" currency={false} trend={`${amount(b?.effectifs.actifs)} actifs`} sub={`${amount(b?.effectifs.inactifs)} inactifs`} />,
             <StatCard key="p" label="Emprunts en cours" value={amount(b?.pretsEnCours.resteDu)} icon="credit-card" tone="peach" trend={`${amount(b?.pretsEnCours.nombre)} emprunts actifs`} sub="Reste dû total" neutral />,
             <StatCard key="s" label="Caisse de solidarité" value={amount(b?.caisses.solidarite)} icon="heart" tone="lavender" trend={`Inscription : ${amount(b?.caisses.inscription)} FCFA`} sub="Fonds disponibles" neutral />,
@@ -78,8 +78,8 @@ export default function DashboardScreen() {
       </AsyncContent>
 
       <View style={[styles.row, !twoColumns && styles.col]}>
-        <Panel style={[styles.flex2, !twoColumns && styles.full]}>
-          <PanelHeading title="Caisses et engagements" subtitle="Situation financière calculée par le serveur." right={<Icon name="pie-chart" size={18} color={COLORS.mutedForeground} />} />
+        <Panel style={twoColumns ? styles.flex2 : styles.full}>
+          <PanelHeading title="Caisses et engagements" subtitle="Situation financière de la mutuelle." right={<Icon name="pie-chart" size={18} color={COLORS.mutedForeground} />} />
           <View style={styles.pad}>
             {b ? (
               <>
@@ -110,7 +110,7 @@ export default function DashboardScreen() {
           </View>
         </Panel>
 
-        <Panel style={[styles.flex1, !twoColumns && styles.full]}>
+        <Panel style={twoColumns ? styles.flex1 : styles.full}>
           <PanelHeading title="Situation des membres" subtitle="Répartition par état." right={<Icon name="users" size={18} color={COLORS.mutedForeground} />} />
           <AsyncContent isLoading={membres.isLoading} error={membres.error} onRetry={() => membres.refetch()} isEmpty={!membres.data?.length} emptyTitle="Aucun membre">
             <Donut slices={slices} total={membres.data?.length ?? 0} caption="membres au total" />
@@ -123,7 +123,7 @@ export default function DashboardScreen() {
       </View>
 
       <View style={[styles.row, !twoColumns && styles.col]}>
-        <Panel style={[styles.flex2, !twoColumns && styles.full]}>
+        <Panel style={twoColumns ? styles.flex2 : styles.full}>
           <PanelHeading title="Dernières opérations" subtitle="Les mouvements validés, inscrits au journal."
             right={<Pressable onPress={() => open("historique")} style={styles.textLink}><Text style={styles.textLinkText}>Tout voir</Text><Icon name="arrow-up-right" size={14} color={COLORS.primary} /></Pressable>} />
           <AsyncContent isLoading={ops.isLoading} error={ops.error} onRetry={() => ops.refetch()} isEmpty={recent.length === 0}
@@ -144,7 +144,7 @@ export default function DashboardScreen() {
           </View>
         </Panel>
 
-        <View style={[styles.flex1, !twoColumns && styles.full, { gap: 16 }]}>
+        <View style={[twoColumns ? styles.flex1 : styles.full, { gap: 16 }]}>
           <Panel padded>
             <Text style={TYPOGRAPHY.h2}>{isReadOnly ? "Consultation rapide" : "Actions rapides"}</Text>
             <Text style={styles.sub}>Les essentiels, à portée de main.</Text>
@@ -152,7 +152,7 @@ export default function DashboardScreen() {
               {([
                 ["membres", isReadOnly ? "Voir les membres" : "Ajouter un membre", "users", "mint"],
                 ["epargne", isReadOnly ? "Voir l'épargne" : "Enregistrer un dépôt", "download", "blue"],
-                ["prets", isReadOnly ? "Voir les emprunts" : "Nouvel emprunt", "credit-card", "peach"],
+                ["prets", isReadOnly ? "Voir les emprunts" : "Demander un emprunt", "credit-card", "peach"],
                 ["bilans", "Consulter les rapports", "book-open", "lavender"],
               ] as const).map(([k, l, ic, tone]) => (
                 <Pressable key={k} style={({ pressed }) => [styles.quickItem, pressed && { borderColor: COLORS.primary, backgroundColor: COLORS.background }]} onPress={() => open(k)} accessibilityRole="button">
@@ -169,7 +169,7 @@ export default function DashboardScreen() {
               <View style={{ marginLeft: "auto" }}><PendingContractBadge /></View>
             </View>
             <Text style={styles.sessionTitle}>{exercice.data ? `Exercice du ${date(exercice.data.dateOuverture)}` : "Aucun exercice ouvert"}</Text>
-            <Text style={styles.sub}>Les sessions et l'agapè s'afficheront dès que le serveur publiera leurs routes.</Text>
+            <Text style={styles.sub}>Sessions et agapè bientôt disponibles.</Text>
             <Pressable style={styles.sessionFoot} onPress={() => open("sessions")} accessibilityRole="link">
               <Text style={styles.footText}>Voir les sessions</Text><Icon name="arrow-up-right" size={17} color={COLORS.primary} />
             </Pressable>
@@ -185,7 +185,8 @@ export default function DashboardScreen() {
 const styles = StyleSheet.create({
   flex1: { flex: 1, minWidth: 0 },
   flex2: { flex: 1.9, minWidth: 0 },
-  full: { width: "100%" },
+  // Téléphone : sans flex, la carte prend la hauteur de son contenu (sinon elle est écrasée).
+  full: { width: "100%", flexShrink: 0 },
   grid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -7 },
   row: { flexDirection: "row", gap: 16, marginTop: 16, alignItems: "flex-start" },
   col: { flexDirection: "column" },

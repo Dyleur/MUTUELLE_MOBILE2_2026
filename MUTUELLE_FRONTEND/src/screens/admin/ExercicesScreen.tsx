@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
-import { AsyncContent, Badge, Banner, Button, DataTable, InfoBox, Panel, PanelHeading, ScreenHeader } from "../../components/ui";
+import { AsyncContent, Badge, Banner, Button, DataTable, InfoBox, Panel, PanelHeading, PendingContractBadge, ScreenHeader } from "../../components/ui";
 import { Page } from "../../components/layout/Page";
 import { COLORS, TYPOGRAPHY } from "../../theme/tokens";
 import { exercicesApi } from "../../services/api";
@@ -27,18 +27,23 @@ export default function ExercicesScreen({ breadcrumb }: { breadcrumb: string[] }
         actions={op.canWrite ? (open
           ? <Button title="Clôturer l'exercice" icon="lock" variant="danger" onPress={() => op.ask({
               title: "Clôturer l'exercice", destructive: true,
-              message: "Opération irréversible : le serveur calcule le renflouement, reporte les soldes et dettes non soldés vers l'exercice suivant, puis fige l'exercice.",
+              message: "Opération irréversible : le renflouement est calculé, les soldes et dettes non soldés passent à l'exercice suivant, puis l'exercice est figé.",
               details: [{ label: "Exercice ouvert le", value: date(enCours.data?.dateOuverture) }],
               run: exercicesApi.cloturer, success: "Exercice clôturé" })} />
           : <>
-              <Button title="Ouvrir un exercice" icon="unlock" onPress={() => op.ask({ title: "Ouvrir un nouvel exercice", message: "Le serveur refuse si un exercice est déjà en cours.", run: exercicesApi.ouvrir, success: "Exercice ouvert" })} />
-              <Button title="Ouverture forcée" icon="alert-triangle" variant="secondary" onPress={() => op.ask({ title: "Ouverture forcée", destructive: true, message: "Opération sensible, journalisée par le serveur. À n'utiliser qu'en cas de besoin.", run: exercicesApi.ouvrirForce, success: "Exercice ouvert (forcé)" })} />
+              <Button title="Ouvrir un exercice" icon="unlock" onPress={() => op.ask({ title: "Ouvrir un nouvel exercice", message: "Impossible si un exercice est déjà en cours.", run: exercicesApi.ouvrir, success: "Exercice ouvert" })} />
+              <Button title="Forcer l'ouverture" icon="alert-triangle" variant="secondary" onPress={() => op.ask({ title: "Ouverture forcée", destructive: true, message: "Opération sensible, inscrite à l'historique. À n'utiliser qu'en cas de besoin.", run: exercicesApi.ouvrirForce, success: "Exercice ouvert (forcé)" })} />
             </>) : <Badge label="Lecture seule" tone="info" />} />
       <Banner icon="calendar" eyebrow="Exercice en cours" title={enCours.data ? `Ouvert le ${date(enCours.data.dateOuverture)}` : enCours.isLoading ? "…" : "Aucun exercice en cours"}
         text={enCours.data ? `Statut : ${enCours.data.statut}` : undefined} />
-      <InfoBox style={{ marginTop: 16 }}>La simulation de clôture sera proposée dès que la route GET /api/exercices/{"{id}"}/cloture-simulation sera servie.</InfoBox>
+      <InfoBox style={{ marginTop: 16 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <Text style={{ ...TYPOGRAPHY.small, color: COLORS.primary, flex: 1, minWidth: 160 }}>Simulation de la clôture avant de la confirmer.</Text>
+          <PendingContractBadge />
+        </View>
+      </InfoBox>
       <Panel>
-        <PanelHeading title="Historique des exercices" subtitle="Lus sur le serveur." />
+        <PanelHeading title="Historique des exercices" subtitle="Exercices ouverts et clôturés." />
         <AsyncContent isLoading={list.isLoading} error={list.error} onRetry={() => list.refetch()} isEmpty={rows.length === 0} emptyTitle="Aucun exercice">
           <DataTable<Exercice>
             rows={rows} keyOf={(e) => e.id}

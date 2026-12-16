@@ -43,13 +43,13 @@ export default function MemberHomeScreen() {
             <StatCard key="e" label="Mon épargne" value={amount(solde.data?.epargne)} icon="briefcase" tone="mint" trend={`Intérêts : ${amount(solde.data?.interet)} FCFA`} sub={`Solde total ${fcfa(solde.data?.soldeTotal)}`} neutral />,
             <StatCard key="p" label="Mon emprunt en cours" value={amount(enCours?.montantARembourser ?? 0)} icon="credit-card" tone="blue"
               trend={enCours ? `Échéance le ${date(enCours.dateEcheance)}` : "Aucun emprunt"} sub={enCours ? `Prêt de ${fcfa(enCours.montant)}` : "Vous n'avez pas d'emprunt en cours"} neutral />,
-            <StatCard key="d" label="Mes dettes" value={amount(dettes.data?.total)} icon="alert-circle" tone="peach" trend="Solidarité, renflouement, emprunt" sub="Montant total dû, calculé par le serveur" neutral />,
+            <StatCard key="d" label="Mes dettes" value={amount(dettes.data?.total)} icon="alert-circle" tone="peach" trend="Solidarité, renflouement, emprunt" sub="Montant total dû" neutral />,
           ].map((c, i) => <View key={i} style={{ width: `${100 / Math.min(3, statColumns)}%`, padding: 7 }}>{c}</View>)}
         </View>
       </AsyncContent>
 
       <View style={[styles.row, !twoColumns && { flexDirection: "column" }]}>
-        <Panel style={[{ flex: 1.8, minWidth: 0 }, !twoColumns && { width: "100%" }]}>
+        <Panel style={twoColumns ? { flex: 1.8, minWidth: 0 } : styles.stacked}>
           <PanelHeading title="Mon historique" subtitle="Mes dernières opérations validées."
             right={<Text style={styles.link} onPress={() => navigation.navigate("Historique")}>Tout voir</Text>} />
           <AsyncContent isLoading={ops.isLoading} error={ops.error} onRetry={() => ops.refetch()} isEmpty={recent.length === 0}
@@ -57,7 +57,7 @@ export default function MemberHomeScreen() {
             <OperationsTable rows={recent} showMember={false} allowDetail={false} />
           </AsyncContent>
         </Panel>
-        <Panel padded style={[{ flex: 1, minWidth: 0 }, !twoColumns && { width: "100%" }]}>
+        <Panel padded style={twoColumns ? { flex: 1, minWidth: 0 } : styles.stacked}>
           <Icon name="shield" size={26} color={COLORS.primary} />
           <Text style={[TYPOGRAPHY.h2, { marginTop: 16 }]}>Mes contributions</Text>
           <KeyValue label="Inscription" value={me.data?.inscriptionPayee ? "Réglée" : `Reste ${fcfa(dettes.data?.detteInscription)}`} />
@@ -70,12 +70,14 @@ export default function MemberHomeScreen() {
           </View>
         </Panel>
       </View>
-      <BottomNote text="Votre espace personnel : les informations affichées proviennent directement du serveur de la mutuelle." />
+      <BottomNote text="Votre espace personnel : vos informations sont à jour à chaque ouverture." />
     </Page>
   );
 }
 
 const styles = StyleSheet.create({
+  // Téléphone : carte empilée, sans flex, pour qu'elle prenne toute la hauteur de son contenu.
+  stacked: { width: "100%", flexShrink: 0 },
   grid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -7 },
   row: { flexDirection: "row", gap: 16, marginTop: 16, alignItems: "flex-start" },
   link: { fontFamily: "Inter-Medium", fontSize: 12, color: COLORS.primary, padding: 8 },

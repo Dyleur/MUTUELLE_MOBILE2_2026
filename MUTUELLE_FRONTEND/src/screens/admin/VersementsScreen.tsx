@@ -41,7 +41,7 @@ export default function VersementsScreen({ raison, breadcrumb }: { raison: Raiso
     setSel(null);
     op.ask({
       title: accept ? "Valider le versement" : "Refuser le versement",
-      message: accept ? "Le serveur met à jour le solde concerné et inscrit l'opération au journal." : "Aucun solde ne sera modifié.",
+      message: accept ? "Le solde concerné sera mis à jour et l'opération ajoutée à l'historique." : "Aucun solde ne sera modifié.",
       details: [{ label: "Membre", value: fullName(v.membre) }, { label: "Montant", value: fcfa(v.montant) }],
       destructive: !accept,
       run: () => (accept ? versementsApi.accepter(v.id) : versementsApi.refuser(v.id)),
@@ -53,14 +53,14 @@ export default function VersementsScreen({ raison, breadcrumb }: { raison: Raiso
     <Page>
       <ScreenHeader variant="stack" breadcrumb={breadcrumb} eyebrow={cfg.eyebrow} title={cfg.title} subtitle={cfg.subtitle}
         actions={op.canWrite ? <>
-          {raison === "epargne" ? <Button title="Demande de retrait" icon="upload" variant="secondary" onPress={() => setForm("retrait")} /> : null}
+          {raison === "epargne" ? <Button title="Demander un retrait" icon="upload" variant="secondary" onPress={() => setForm("retrait")} /> : null}
           <Button title={cfg.action} icon="plus" onPress={() => setForm("versement")} />
         </> : <Badge label="Lecture seule" tone="info" />} />
       <Banner icon={cfg.icon} eyebrow={cfg.caisseLabel} title={params.data ? fcfa(params.data[cfg.caisse]) : params.isLoading ? "…" : "—"} text={cfg.hint(params.data ?? undefined)} />
 
       <Panel style={{ marginTop: 16 }}>
         <PanelHeading title={raison === "epargne" ? "Mouvements d'épargne" : raison === "solidarite" ? "Contributions de solidarité" : "Paiements d'inscription"}
-          subtitle="Versements enregistrés sur le serveur."
+          subtitle="Derniers versements enregistrés."
           right={<Segmented value={vue} onChange={(v) => setVue(v as "attente" | "tous")} options={[{ value: "attente", label: "À valider" }, { value: "tous", label: "Tous" }]} />} />
         <AsyncContent isLoading={list.isLoading} error={list.error} onRetry={() => list.refetch()} isEmpty={rows.length === 0}
           emptyTitle={vue === "attente" ? "Aucun versement en attente" : "Aucun versement enregistré"}>
@@ -96,7 +96,7 @@ export default function VersementsScreen({ raison, breadcrumb }: { raison: Raiso
       {form ? (
         <AmountForm
           title={form === "retrait" ? "Demande de retrait" : cfg.action}
-          hint={form === "retrait" ? "Le serveur contrôle l'épargne disponible et la trésorerie." : cfg.hint(params.data ?? undefined)}
+          hint={form === "retrait" ? "Le retrait est accepté dans la limite de l'épargne disponible." : cfg.hint(params.data ?? undefined)}
           onClose={() => setForm(null)}
           onSubmit={(membreId, montant, nom) => {
             setForm(null);
@@ -135,7 +135,7 @@ export const AmountForm: React.FC<{ title: string; hint?: string; onClose: () =>
       {hint ? <Text style={styles.muted}>{hint}</Text> : null}
       <MemberPicker value={membreId} onChange={setMembreId} />
       <TextField label={amountLabel} value={raw} onChangeText={setRaw} keyboardType="numeric" placeholder="Ex. 150000" error={err} />
-      <Button title="Continuer" iconRight="arrow-up-right" onPress={submit} fullWidth style={{ marginTop: 22 }} />
+      <Button title="Vérifier" iconRight="arrow-up-right" onPress={submit} fullWidth style={{ marginTop: 22 }} />
     </Modal>
   );
 };

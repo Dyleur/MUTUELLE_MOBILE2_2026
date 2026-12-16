@@ -65,7 +65,7 @@ export default function MembresScreen({ breadcrumb }: { breadcrumb: string[] }) 
           const off = m.actif !== false;
           op.ask({
             title: off ? "Désactiver le membre" : "Réactiver le membre",
-            message: off ? "Le compte sera désactivé ; l'historique financier est conservé. Le serveur refuse si un engagement est ouvert." : "Le compte du membre sera réactivé.",
+            message: off ? "Le compte sera désactivé ; l'historique financier est conservé. Impossible si le membre a encore une dette ou une demande en cours." : "Le compte du membre sera réactivé.",
             details: [{ label: "Membre", value: fullName(m) }], destructive: off,
             run: () => (off ? membresApi.desactiver(m.id) : membresApi.reactiver(m.id)),
             success: off ? "Membre désactivé" : "Membre réactivé",
@@ -79,7 +79,7 @@ export default function MembresScreen({ breadcrumb }: { breadcrumb: string[] }) 
           details: [{ label: "Nom", value: `${body.prenom} ${body.nom}` }, { label: "E-mail", value: body.couriel }, { label: "Téléphone", value: body.telephone }],
           run: () => (form.mode === "create" ? membresApi.creer(body) : membresApi.modifier(form.m!.id, { ...body, photo: form.m?.photo ?? null })),
           success: form.mode === "create" ? "Membre créé" : "Membre mis à jour",
-          successMessage: form.mode === "create" ? "Le membre a été enregistré par le serveur." : undefined,
+          successMessage: form.mode === "create" ? "Le membre a été ajouté à la mutuelle." : undefined,
         });
       }} /> : null}
       {op.element}
@@ -142,12 +142,12 @@ const MemberForm: React.FC<{ mode: "create" | "edit"; membre?: Membre; onClose: 
   };
   return (
     <Modal visible title={mode === "create" ? "Ajouter un membre" : "Modifier le membre"} onClose={onClose}>
-      <Text style={styles.muted}>{mode === "create" ? "Le serveur crée le compte et ses identifiants." : "Les modifications sont enregistrées par le serveur."}</Text>
+      <Text style={styles.muted}>{mode === "create" ? "Le compte et ses identifiants de connexion seront créés." : "Modifiez les informations puis enregistrez."}</Text>
       <TextField label="Nom" value={nom} onChangeText={setNom} required />
       <TextField label="Prénom" value={prenom} onChangeText={setPrenom} required />
       <TextField label="Adresse e-mail" value={couriel} onChangeText={setCouriel} keyboardType="email-address" autoCapitalize="none" required />
       <TextField label="Téléphone" value={telephone} onChangeText={setTelephone} keyboardType="phone-pad" required error={err} />
-      <Button title={mode === "create" ? "Continuer" : "Enregistrer"} iconRight="arrow-up-right" onPress={ok} fullWidth style={{ marginTop: 22 }} />
+      <Button title={mode === "create" ? "Vérifier" : "Enregistrer les modifications"} iconRight="arrow-up-right" onPress={ok} fullWidth style={{ marginTop: 22 }} />
     </Modal>
   );
 };

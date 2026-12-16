@@ -32,14 +32,14 @@ export default function PretsScreen({ breadcrumb }: { breadcrumb: string[] }) {
       <ScreenHeader variant="stack" breadcrumb={breadcrumb} eyebrow="GESTION DE LA MUTUELLE" title="Emprunts"
         subtitle="Une vision claire des emprunts et des remboursements."
         actions={op.canWrite ? <>
-          <Button title="Vérifier les échéances" icon="clock" variant="secondary" onPress={() => op.ask({ title: "Vérifier les échéances", message: "Le serveur contrôle les échéances des prêts en cours.", run: pretsApi.verifierEcheances, success: "Échéances vérifiées" })} />
-          <Button title="Nouvel emprunt" icon="plus" onPress={() => setForm(true)} />
+          <Button title="Vérifier les échéances" icon="clock" variant="secondary" onPress={() => op.ask({ title: "Vérifier les échéances", message: "Les emprunts arrivés à échéance seront signalés.", run: pretsApi.verifierEcheances, success: "Échéances vérifiées" })} />
+          <Button title="Demander un emprunt" icon="plus" onPress={() => setForm(true)} />
         </> : <Badge label="Lecture seule" tone="info" />} />
       <Banner icon="credit-card" eyebrow="Encours des emprunts" title={bilan.data ? fcfa(bilan.data.pretsEnCours.resteDu) : "…"}
         text={bilan.data ? `${amount(bilan.data.pretsEnCours.nombre)} emprunts en cours · montant total prêté ${fcfa(bilan.data.pretsEnCours.montantTotal)}` : undefined} />
 
       <Panel style={{ marginTop: 16 }}>
-        <PanelHeading title="Suivi des emprunts" subtitle="Prêts accordés, lus sur le serveur."
+        <PanelHeading title="Suivi des emprunts" subtitle="Emprunts accordés aux membres."
           right={<Segmented value={vue} onChange={(v) => setVue(v as "cours" | "tous")} options={[{ value: "cours", label: "En cours" }, { value: "tous", label: "Tous" }]} />} />
         <AsyncContent isLoading={prets.isLoading} error={prets.error} onRetry={() => prets.refetch()} isEmpty={rows.length === 0} emptyTitle="Aucun emprunt">
           <DataTable<Pret>
@@ -59,7 +59,8 @@ export default function PretsScreen({ breadcrumb }: { breadcrumb: string[] }) {
 
       {sel ? <PretDetail pret={sel} onClose={() => setSel(null)} canWrite={op.canWrite} onPenalty={() => {
         const p = sel; setSel(null);
-        op.ask({ title: "Appliquer la pénalité", message: "Le serveur vérifie le délai de trois mois sans remboursement ; sinon il refuse avec un motif.",
+        op.ask({ title: "Appliquer la pénalité de retard", confirmLabel: "Appliquer la pénalité",
+          message: "Tant que l'emprunt n'est pas remboursé, une pénalité s'ajoute au montant à rembourser à l'échéance, puis tous les 3 mois. Elle est aussi appliquée automatiquement chaque jour.",
           details: [{ label: "Membre", value: fullName(p.membre) }, { label: "Prêt du", value: date(p.datePret) }], destructive: true,
           run: () => pretsApi.appliquerPenalite(p.id), success: "Pénalité appliquée" });
       }} /> : null}
@@ -82,6 +83,7 @@ const PretDetail: React.FC<{ pret: Pret; onClose: () => void; canWrite: boolean;
       <KeyValue label="Date du prêt" value={date(pret.datePret)} />
       <KeyValue label="Échéance" value={date(pret.dateEcheance)} />
       <KeyValue label="Statut" value={pret.statut === "rembourse" ? "Remboursé" : "En cours"} />
+      <KeyValue label="Pénalités de retard" value={pret.penalitesAppliquees ? `${pret.penalitesAppliquees} (dernière le ${date(pret.dateDernierePenalite)})` : "Aucune"} />
       <Text style={styles.section}>Remboursements de ce prêt</Text>
       {r.isLoading ? <Text style={styles.muted}>Chargement…</Text> : (r.data ?? []).length === 0 ? <Text style={styles.muted}>Aucun remboursement enregistré.</Text> :
         (r.data ?? []).map((x) => <KeyValue key={x.id} label={dateTime(x.dateRemboursement)} value={`${fcfa(x.montant)} · ${STATUT_REMBOURSEMENT_LABELS[x.statut ?? ""] ?? x.statut ?? ""}`} />)}
@@ -104,7 +106,7 @@ const DemandePretForm: React.FC<{ onClose: () => void; onSubmit: (mid: string, m
   };
   return (
     <Modal visible title="Nouvel emprunt" onClose={onClose}>
-      <Text style={styles.muted}>L'éligibilité et le plafond sont calculés par le serveur.</Text>
+      <Text style={styles.muted}>L'éligibilité et le montant maximum sont vérifiés à l'enregistrement.</Text>
       <MemberPicker value={mid} onChange={(v) => { setMid(v); setErr(null); }} />
       {mid ? (
         <InfoBox>
@@ -118,7 +120,7 @@ const DemandePretForm: React.FC<{ onClose: () => void; onSubmit: (mid: string, m
         </InfoBox>
       ) : null}
       <TextField label="Montant demandé (FCFA)" value={raw} onChangeText={setRaw} keyboardType="numeric" placeholder="Ex. 500000" error={err} />
-      <Button title="Continuer" iconRight="arrow-up-right" onPress={submit} fullWidth style={{ marginTop: 22 }} disabled={elig.data?.eligible === false} />
+      <Button title="Vérifier" iconRight="arrow-up-right" onPress={submit} fullWidth style={{ marginTop: 22 }} disabled={elig.data?.eligible === false} />
     </Modal>
   );
 };

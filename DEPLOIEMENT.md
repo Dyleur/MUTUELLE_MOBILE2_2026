@@ -67,7 +67,7 @@ Fichiers de configuration fournis : `render.yaml` (racine) et `MUTUELLE_FRONTEND
 6. **Branche de production** : Settings → Git → *Production Branch* = `DEFO` (sinon chaque push sur DEFO crée seulement un aperçu).
 
 ## D. Vérifier
-1. Ouvrez l'adresse Vercel : la page de connexion affiche en bas **« Serveur : https://mutuelle-api.onrender.com »**.
+1. Ouvrez l'adresse Vercel et connectez-vous (la première connexion peut prendre jusqu'à une minute si le backend Render dormait).
 2. Connectez-vous : **Responsable** · `secretaire_general@mutuelle.cm` · `MonMot2Passe!` → l'accueil affiche
    60 membres et 37 emprunts.
 3. Testez aussi `president@mutuelle.cm` (lecture seule) et un membre (bouton **Membre**, ex. `bernabe.batchakui@univ-yaounde1.cm`).
@@ -76,7 +76,7 @@ Fichiers de configuration fournis : `render.yaml` (racine) et `MUTUELLE_FRONTEND
 | Symptôme | Cause et solution |
 |---|---|
 | La première connexion tourne 30 à 60 s | Offre gratuite de Render : le service s'endort après 15 min sans visite. Patientez (l'application attend jusqu'à 60 s) ; les appels suivants sont rapides. |
-| La page de connexion affiche « Serveur : http://localhost:8080 » sur Vercel | `EXPO_PUBLIC_API_BASE_URL` absente ou ajoutée après la construction : renseignez-la puis **Redeploy**. |
+| Connexion impossible sur Vercel (« Pas de connexion ») alors que Render répond | `EXPO_PUBLIC_API_BASE_URL` absente ou ajoutée après la construction : renseignez-la puis **Redeploy**. |
 | « Service injoignable » | Backend Render arrêté ou en échec : consultez *Logs* sur Render (souvent `DB_URL`, utilisateur ou mot de passe). |
 | Échec Render `Communications link failure` | `DB_URL` incorrecte (hôte/port) ou `sslMode=REQUIRED` oublié. |
 | Échec Render `Out of memory` | Le Dockerfile limite déjà la mémoire Java (`MaxRAMPercentage=75`) ; à défaut, passez à l'instance *Starter*. |

@@ -17,7 +17,7 @@ const GROUPS: { title: string; subtitle: string; fields: Field[] }[] = [
     { key: "montantInscription", label: "Inscription", kind: "fcfa", editable: true },
     { key: "montantSolidarite", label: "Solidarité", kind: "fcfa", editable: true },
   ] },
-  { title: "Emprunts", subtitle: "Règles appliquées par le serveur.", fields: [
+  { title: "Emprunts", subtitle: "Règles appliquées aux emprunts.", fields: [
     { key: "tauxInteretEmprunts", label: "Retenue sur emprunt", kind: "rate", editable: true },
     { key: "facteurEmprunt", label: "Plafond (× épargne)", kind: "int", editable: true },
     { key: "dureeMaximaleEmprunt", label: "Durée maximale", kind: "int", unit: "mois", editable: true },
@@ -29,7 +29,7 @@ const GROUPS: { title: string; subtitle: string; fields: Field[] }[] = [
     { key: "complementRenflouement", label: "Complément", kind: "fcfa", editable: true },
     { key: "forfaitRenflouement", label: "Forfait", kind: "fcfa", editable: true },
   ] },
-  { title: "Caisses", subtitle: "Soldes tenus par le serveur (lecture seule).", fields: [
+  { title: "Caisses", subtitle: "Soldes des caisses (lecture seule).", fields: [
     { key: "caisseInscriptions", label: "Caisse Inscription", kind: "fcfa", editable: false },
     { key: "caisseSolidarites", label: "Caisse Solidarité", kind: "fcfa", editable: false },
     { key: "caisseEpargnes", label: "Caisse Épargne", kind: "fcfa", editable: false },
@@ -47,7 +47,7 @@ export default function ParametresScreen({ breadcrumb }: { breadcrumb: string[] 
   return (
     <Page>
       <ScreenHeader variant="stack" breadcrumb={breadcrumb} eyebrow="PARAMÉTRAGE" title="Paramètres"
-        subtitle="Valeurs en vigueur, lues sur le serveur."
+        subtitle="Valeurs en vigueur."
         actions={op.canWrite ? <Button title="Modifier les paramètres" icon="edit-2" onPress={() => setEdit(true)} disabled={!q.data} /> : <Badge label="Lecture seule" tone="info" />} />
       <AsyncContent isLoading={q.isLoading} error={q.error} onRetry={() => q.refetch()} isEmpty={!q.data} emptyTitle="Aucun paramètre">
         <View style={[styles.grid, !twoColumns && { flexDirection: "column" }]}>
@@ -62,7 +62,7 @@ export default function ParametresScreen({ breadcrumb }: { breadcrumb: string[] 
       {edit && q.data ? <EditForm initial={q.data} onClose={() => setEdit(false)} onSubmit={(next, changes) => {
         setEdit(false);
         op.ask({ title: "Enregistrer les paramètres", message: changes.length ? undefined : "Aucune valeur modifiée.", details: changes,
-          run: () => parametresApi.modifier(next), success: "Paramètres enregistrés", successMessage: "Les nouvelles valeurs ont été relues sur le serveur." });
+          run: () => parametresApi.modifier(next), success: "Paramètres enregistrés", successMessage: "Les nouvelles valeurs sont en vigueur." });
       }} /> : null}
       {op.element}
     </Page>
@@ -75,13 +75,13 @@ const EditForm: React.FC<{ initial: ParametresGeneraux; onClose: () => void; onS
   const [err, setErr] = useState<string | null>(null);
   return (
     <Modal visible title="Modifier les paramètres" onClose={onClose}>
-      <Text style={styles.muted}>Le taux s'exprime en décimal (0.03 = 3 %). Le serveur applique les bornes de validation.</Text>
+      <Text style={styles.muted}>Le taux s'exprime en décimal (0.03 = 3 %). Les valeurs hors limites sont refusées.</Text>
       {editable.map((f) => (
         <TextField key={f.key} label={`${f.label}${f.kind === "rate" ? " (décimal)" : f.kind === "fcfa" ? " (FCFA)" : ""}`} value={vals[f.key]} keyboardType="numeric"
           onChangeText={(t) => setVals((v) => ({ ...v, [f.key]: t }))} />
       ))}
       {err ? <Text style={[styles.muted, { color: COLORS.destructive, marginTop: 10 }]}>{err}</Text> : null}
-      <Button title="Continuer" iconRight="arrow-up-right" fullWidth style={{ marginTop: 22 }} onPress={() => {
+      <Button title="Vérifier" iconRight="arrow-up-right" fullWidth style={{ marginTop: 22 }} onPress={() => {
         const next: ParametresGeneraux = { ...initial };
         const changes: { label: string; value: string }[] = [];
         for (const f of editable) {

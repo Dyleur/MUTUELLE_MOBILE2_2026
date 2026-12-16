@@ -39,7 +39,7 @@ export default function BilansScreen({ breadcrumb }: { breadcrumb: string[] }) {
         subtitle="Consultez les bilans de votre mutuelle en toute transparence."
         actions={<Button title="Exporter le bilan" icon="download" variant="secondary" onPress={exporter} disabled={!b} />} />
       <View style={{ maxWidth: 420, marginBottom: 16 }}><Select label="Portée" value={portee} onChange={setPortee} options={options} /></View>
-      <AsyncContent isLoading={bilan.isLoading} error={bilan.error} onRetry={() => bilan.refetch()} isEmpty={!b} loadingLabel="Calcul du bilan par le serveur…">
+      <AsyncContent isLoading={bilan.isLoading} error={bilan.error} onRetry={() => bilan.refetch()} isEmpty={!b} loadingLabel="Calcul du bilan…">
         {b ? (
           <>
             <Banner icon="book-open" eyebrow={b.porteeLibelle || (b.portee === "global" ? "Bilan global" : "Bilan d'exercice")} title={`Résultat : ${fcfa(b.resultat)}`}
@@ -81,7 +81,7 @@ export default function BilansScreen({ breadcrumb }: { breadcrumb: string[] }) {
               </Panel>
             </View>
             <Panel style={{ marginTop: 16 }}>
-              <PanelHeading title="Opérations par nature" subtitle="Agrégées par le serveur à partir du journal." />
+              <PanelHeading title="Opérations par nature" subtitle="Totaux par type d'opération." />
               {b.natures.length === 0 ? <Text style={[styles.muted, { padding: 21 }]}>Aucune opération sur la période.</Text> : (
                 <DataTable rows={b.natures} keyOf={(n) => `${n.type}-${n.sens}`} columns={[
                   { key: "t", title: "Nature", flex: 2, render: (n) => humanize(n.type) },

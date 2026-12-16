@@ -38,7 +38,7 @@ export default function HubScreen() {
                 </View>
                 <Text style={styles.title}>{f.label}</Text>
                 <Text style={styles.desc}>{f.description}</Text>
-                <View style={{ marginTop: 12 }}>{served ? <Badge label={`Lot ${f.lot}`} tone="neutral" /> : <PendingContractBadge />}</View>
+                {served ? null : <View style={{ marginTop: 12 }}><PendingContractBadge /></View>}
               </Pressable>
             </View>
           );

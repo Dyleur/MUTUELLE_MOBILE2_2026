@@ -63,6 +63,15 @@ public class Pret {
     @Column(name = "date_remboursement")
     private LocalDateTime dateRemboursement;
 
+    /** Nombre de pénalités de retard déjà ajoutées au montant à rembourser. */
+    @Column(name = "penalites_appliquees", nullable = false)
+    @Builder.Default
+    private Integer penalitesAppliquees = 0;
+
+    /** Date de la dernière pénalité de retard appliquée. */
+    @Column(name = "date_derniere_penalite")
+    private LocalDateTime dateDernierePenalite;
+
     /**
      * Parts de chaque créancier (épargnant) dans la répartition des intérêts du prêt.
      * Clé : id membre ; valeur : part (0–1, ex. 0.35 = 35 %).

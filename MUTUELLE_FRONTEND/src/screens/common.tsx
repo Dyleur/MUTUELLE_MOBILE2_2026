@@ -30,6 +30,8 @@ export function useOperation() {
   const { showError, showReadOnly, showInvalid, errorElement } = useServerError();
   const [pending, setPending] = useState<null | {
     title: string; message?: string; details?: { label: string; value: string }[]; destructive?: boolean;
+    /** Verbe du bouton de confirmation ; par défaut, le titre de l'opération (ex. « Valider le versement »). */
+    confirmLabel?: string;
     run: () => Promise<unknown>; success: string; successMessage?: string;
   }>(null);
   const [busy, setBusy] = useState(false);
@@ -44,9 +46,11 @@ export function useOperation() {
     if (!pending) return;
     setBusy(true);
     try {
-      await pending.run();
+      const result = await pending.run();
       await qc.invalidateQueries();
-      setDone({ title: pending.success, message: pending.successMessage });
+      const serverMessage = result && typeof result === "object" && typeof (result as { message?: unknown }).message === "string"
+        ? (result as { message: string }).message : undefined;
+      setDone({ title: pending.success, message: pending.successMessage ?? serverMessage });
       setPending(null);
     } catch (e) {
       setPending(null);
@@ -59,6 +63,7 @@ export function useOperation() {
   const element = (
     <>
       <ConfirmDialog visible={!!pending} title={pending?.title ?? ""} message={pending?.message} details={pending?.details}
+        confirmLabel={pending ? pending.confirmLabel ?? (pending.title.length <= 28 ? pending.title : "Confirmer") : undefined}
         destructive={pending?.destructive} loading={busy} onCancel={() => setPending(null)} onConfirm={confirm} />
       <SuccessModal visible={!!done} title={done?.title ?? ""} message={done?.message} onClose={() => setDone(null)} />
       {errorElement}

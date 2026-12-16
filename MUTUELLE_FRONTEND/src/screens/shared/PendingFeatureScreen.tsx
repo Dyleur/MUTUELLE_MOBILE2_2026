@@ -1,36 +1,33 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { InfoBox, Panel, PanelHeading, PendingContractBadge, ScreenHeader } from "../../components/ui";
+import { Icon, Panel, PendingContractBadge, ScreenHeader } from "../../components/ui";
 import { Page } from "../../components/layout/Page";
-import { COLORS, FONTS, TYPOGRAPHY } from "../../theme/tokens";
-import { ROUTES, isServed } from "../../api/contract";
+import { COLORS, TONES, TYPOGRAPHY } from "../../theme/tokens";
 import type { Feature } from "../../navigation/featureRegistry";
 
 /**
- * Fonction dont les routes ne sont pas servies par le backend connecté (sessions, renflouement) :
- * badge « En attente de contrat », routes attendues, aucun appel réseau, aucun texte d'excuse.
+ * Fonction pas encore servie par le backend (sessions, renflouement) :
+ * l'utilisateur voit uniquement le badge « En attente de contrat », sans détail technique
+ * (les routes attendues sont documentées dans docs/CONTRAT_FRONTEND.md, pas à l'écran).
  */
 export default function PendingFeatureScreen({ feature, breadcrumb }: { feature: Feature; breadcrumb: string[] }) {
+  const tone = TONES[feature.tone];
   return (
     <Page>
-      <ScreenHeader variant="stack" breadcrumb={breadcrumb} eyebrow={`LOT ${feature.lot}`} title={feature.label} subtitle={feature.description} actions={<PendingContractBadge />} />
-      <InfoBox>Cette fonction sera disponible dès que le backend commun publiera les routes ci-dessous. Elle est signalée au chef de groupe.</InfoBox>
+      <ScreenHeader variant="stack" breadcrumb={breadcrumb} title={feature.label} subtitle={feature.description} />
       <Panel>
-        <PanelHeading title="Routes du contrat attendues" subtitle="Document « Contrat API commun »" />
-        {feature.routes.map((k) => (
-          <View key={k} style={styles.row}>
-            <Text style={styles.method}>{ROUTES[k].method}</Text>
-            <Text style={styles.path}>{ROUTES[k].path}</Text>
-            {isServed(k) ? null : <PendingContractBadge />}
-          </View>
-        ))}
+        <View style={styles.body}>
+          <View style={[styles.icon, { backgroundColor: tone.bg }]}><Icon name={feature.icon} size={26} color={tone.ink} /></View>
+          <PendingContractBadge />
+          <Text style={styles.text}>Cette fonction sera bientôt disponible dans l'application.</Text>
+        </View>
       </Panel>
     </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 21, paddingVertical: 13, borderTopWidth: 1, borderColor: COLORS.border, flexWrap: "wrap" },
-  method: { fontFamily: FONTS.semibold, fontSize: 11, color: COLORS.primary, width: 48 },
-  path: { ...TYPOGRAPHY.small, color: COLORS.foreground, flex: 1, minWidth: 160 },
+  body: { alignItems: "center", paddingHorizontal: 21, paddingVertical: 36, gap: 14 },
+  icon: { width: 60, height: 60, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  text: { ...TYPOGRAPHY.body, color: COLORS.mutedForeground, textAlign: "center" },
 });

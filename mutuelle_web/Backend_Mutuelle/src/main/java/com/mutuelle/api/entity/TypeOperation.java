@@ -43,14 +43,11 @@ public enum TypeOperation {
     INTERET(SensOperation.ENTREE, CaisseOperation.EPARGNE),
 
     /**
-     * Pénalité de retard.
-     *
-     * <p>Sens SORTIE, et non ENTREE : dans la base réelle,
-     * {@code RemboursementService.appliquerPenalite} retranche le montant de
-     * l'épargne du membre <em>et</em> du solde de la caisse Épargne. Le journal
-     * enregistre le mouvement réellement constaté, pas le mouvement attendu.</p>
+     * Pénalité de retard : ajoutée au montant à rembourser de l'emprunt échu
+     * (à l'échéance puis tous les 3 mois tant qu'il n'est pas remboursé).
+     * Somme due à la mutuelle, comptée en gain comme {@link #INTERET}.
      */
-    PENALITE(SensOperation.SORTIE, CaisseOperation.EPARGNE),
+    PENALITE(SensOperation.ENTREE, CaisseOperation.EPARGNE),
 
     /** Paiement d'un renflouement de fin d'exercice, en caisse Inscription. */
     RENFLOUEMENT(SensOperation.ENTREE, CaisseOperation.INSCRIPTION);

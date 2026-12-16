@@ -31,7 +31,7 @@ export default function ProfileScreen() {
     <Page>
       <ScreenHeader breadcrumb={[isMember ? "Espace membre" : isReadOnly ? "Tableau de bord" : "Espace administration", "Profil"]} eyebrow="MON COMPTE" title="Profil" subtitle="Vos informations et la sécurité de votre compte." />
       <View style={[styles.row, !twoColumns && { flexDirection: "column" }]}>
-        <Panel padded style={[{ flex: 1, minWidth: 0 }, !twoColumns && { width: "100%" }]}>
+        <Panel padded style={twoColumns ? { flex: 1, minWidth: 0 } : styles.stacked}>
           <View style={styles.id}>
             <Avatar first={user.firstName} last={user.displayName.split(" ").slice(-1)[0]} size={56} />
             <View style={{ flex: 1 }}>
@@ -50,7 +50,7 @@ export default function ProfileScreen() {
           ) : null}
           <Button title="Se déconnecter" icon="log-out" variant="danger" onPress={() => setLogout(true)} fullWidth style={{ marginTop: 22 }} />
         </Panel>
-        <Panel style={[{ flex: 1.3, minWidth: 0 }, !twoColumns && { width: "100%" }]}>
+        <Panel style={twoColumns ? { flex: 1.3, minWidth: 0 } : styles.stacked}>
           <PanelHeading title="Sécurité et coordonnées" subtitle={isMember ? "Modifiez vos accès." : "Compte de poste."} />
           <View style={{ paddingHorizontal: 21, paddingBottom: 21 }}>
             {isMember ? (
@@ -71,13 +71,13 @@ export default function ProfileScreen() {
 
       {pwd ? <PasswordForm onClose={() => setPwd(false)} onSubmit={(ancien, nouveau) => {
         setPwd(false);
-        op.ask({ title: "Modifier le mot de passe", message: "Le serveur vérifie l'ancien mot de passe.", run: () => membresApi.modifierMotDePasse(membreId, ancien, nouveau), success: "Mot de passe modifié" });
+        op.ask({ title: "Modifier le mot de passe", message: "Votre mot de passe actuel est vérifié avant le changement.", run: () => membresApi.modifierMotDePasse(membreId, ancien, nouveau), success: "Mot de passe modifié" });
       }} /> : null}
-      {mail === "demande" ? <SingleField title="Changer mon adresse e-mail" label="Nouvelle adresse e-mail" hint="Un code de confirmation est émis par le serveur." keyboard="email-address"
+      {mail === "demande" ? <SingleField title="Changer mon adresse e-mail" label="Nouvelle adresse e-mail" hint="Un code de confirmation vous sera envoyé." keyboard="email-address"
         onClose={() => setMail(null)} onSubmit={(v) => { setMail(null);
           op.ask({ title: "Demander le changement d'adresse", details: [{ label: "Nouvelle adresse", value: v }], run: () => membresApi.demanderCouriel(membreId, v.toLowerCase()),
             success: "Demande enregistrée", successMessage: "Saisissez ensuite le code de confirmation reçu." }); }} /> : null}
-      {mail === "code" ? <SingleField title="Confirmer la nouvelle adresse" label="Code de confirmation" hint="Le serveur remplace l'adresse si le code est valide."
+      {mail === "code" ? <SingleField title="Confirmer la nouvelle adresse" label="Code de confirmation" hint="Saisissez le code reçu pour confirmer la nouvelle adresse."
         onClose={() => setMail(null)} onSubmit={(v) => { setMail(null);
           op.ask({ title: "Confirmer l'adresse", run: () => membresApi.confirmerCouriel(membreId, v), success: "Adresse e-mail confirmée" }); }} /> : null}
       {op.element}
@@ -92,7 +92,7 @@ const PasswordForm: React.FC<{ onClose: () => void; onSubmit: (a: string, n: str
       <TextField label="Mot de passe actuel" value={a} onChangeText={setA} secureTextEntry />
       <TextField label="Nouveau mot de passe" value={n} onChangeText={setN} secureTextEntry />
       <TextField label="Confirmer le nouveau mot de passe" value={c} onChangeText={setC} secureTextEntry error={err} />
-      <Button title="Continuer" iconRight="arrow-up-right" fullWidth style={{ marginTop: 22 }} onPress={() => {
+      <Button title="Vérifier" iconRight="arrow-up-right" fullWidth style={{ marginTop: 22 }} onPress={() => {
         if (!a || !n) return setErr("Tous les champs sont obligatoires.");
         if (n.length < 6) return setErr("Au moins 6 caractères.");
         if (n !== c) return setErr("Les deux mots de passe ne correspondent pas.");
@@ -108,12 +108,14 @@ const SingleField: React.FC<{ title: string; label: string; hint?: string; keybo
     <Modal visible title={title} onClose={onClose}>
       {hint ? <Text style={styles.muted}>{hint}</Text> : null}
       <TextField label={label} value={v} onChangeText={setV} keyboardType={keyboard} autoCapitalize="none" error={err} />
-      <Button title="Continuer" iconRight="arrow-up-right" fullWidth style={{ marginTop: 22 }} onPress={() => (v.trim() ? onSubmit(v.trim()) : setErr("Champ obligatoire."))} />
+      <Button title="Vérifier" iconRight="arrow-up-right" fullWidth style={{ marginTop: 22 }} onPress={() => (v.trim() ? onSubmit(v.trim()) : setErr("Champ obligatoire."))} />
     </Modal>
   );
 };
 
 const styles = StyleSheet.create({
+  // Téléphone : carte empilée, sans flex, pour qu'elle prenne toute la hauteur de son contenu.
+  stacked: { width: "100%", flexShrink: 0 },
   row: { flexDirection: "row", gap: 16, alignItems: "flex-start" },
   id: { flexDirection: "row", gap: 14, alignItems: "center" },
   muted: { ...TYPOGRAPHY.small, color: COLORS.mutedForeground },

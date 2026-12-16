@@ -44,10 +44,12 @@ public class PretController {
     @PostMapping("/{id}/appliquer-penalite")
     public ResponseEntity<?> appliquerPenalite(@PathVariable String id) {
         try {
-            remboursementService.appliquerPenalite(id);
+            int ajoutees = remboursementService.appliquerPenalite(id);
             return ResponseEntity.ok(LoginResponse.builder()
                     .success(true)
-                    .message("Pénalité appliquée avec succès.")
+                    .message(ajoutees == 1
+                            ? "1 pénalité ajoutée au montant à rembourser."
+                            : ajoutees + " pénalités ajoutées au montant à rembourser.")
                     .build());
         } catch (IllegalArgumentException | IllegalStateException e) {
             return ResponseEntity.badRequest().body(LoginResponse.builder()
