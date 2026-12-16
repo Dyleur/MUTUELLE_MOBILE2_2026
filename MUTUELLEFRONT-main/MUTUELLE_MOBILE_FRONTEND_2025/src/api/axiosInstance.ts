@@ -3,8 +3,10 @@ import axios, {
   AxiosResponse,
   InternalAxiosRequestConfig,
 } from "axios";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { API_BASE_URL, USE_REAL_WEB_BACKEND } from "../constants/api";
+import { ASYNC_STORAGE_KEYS } from "../constants/config";
 import { logout } from "../services/auth.service";
 
 import type { ApiResponse } from "../types";
@@ -33,13 +35,12 @@ api.defaults.headers.patch["Content-Type"] = "application/json";
 // ──────────────────────────────────────────────
 api.interceptors.request.use(
   async (config: InternalAxiosRequestConfig) => {
-    // Le backend web réel n'émet pas de JWT (SecurityConfig: permitAll).
-    // Aucun header Authorization n'est donc envoyé, afin de ne jamais employer
-    // un token périmé provenant de l'ancien backend mobile.
     if (!USE_REAL_WEB_BACKEND) {
       // Code legacy conservé pour référence, désactivé avec le backend réel.
       return config;
     }
+    const accessToken = await AsyncStorage.getItem(ASYNC_STORAGE_KEYS.accessToken);
+    if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
     return config;
   },
   (error) => Promise.reject(error)

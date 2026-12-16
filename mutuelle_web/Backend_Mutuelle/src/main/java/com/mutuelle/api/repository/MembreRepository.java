@@ -6,12 +6,17 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
 
 import java.math.BigDecimal;
 import java.util.Optional;
 
 @Repository
 public interface MembreRepository extends JpaRepository<Membre, String> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select m from Membre m where m.id = :id")
+    Optional<Membre> findByIdForUpdate(@Param("id") String id);
     Optional<Membre> findByCouriel(String couriel);
     Optional<Membre> findByTelephone(String telephone);
     long countByEtat(String etat);

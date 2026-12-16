@@ -5,6 +5,7 @@ public enum StatutSortie {
     en_attente_tresorier,
     accepte_par_sg_refuse_par_tr,
     accepte_par_sg_accepte_par_tr,
+    accepte_par_secretaire_general,
     refuse_par_sg_accepte_par_tr,
     refuse_par_sg_refuse_par_tr,
     recue_par_membre

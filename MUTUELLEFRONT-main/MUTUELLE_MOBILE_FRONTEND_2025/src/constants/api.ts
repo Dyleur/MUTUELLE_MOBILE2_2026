@@ -7,7 +7,7 @@
 export const API_BASE_URL =
   process.env.EXPO_PUBLIC_API_BASE_URL || "http://10.97.145.254:8080";
 
-// Source de vérité unique : le backend web réel, sans JWT ni mode mock.
+// Source de vérité unique : backend web réel avec authentification bearer, sans mode mock.
 export const USE_REAL_WEB_BACKEND = true;
 export const IS_MOCK_MODE = !USE_REAL_WEB_BACKEND;
 

@@ -6,6 +6,7 @@ import com.mutuelle.api.entity.Membre;
 import com.mutuelle.api.entity.Poste;
 import com.mutuelle.api.service.MembreService;
 import com.mutuelle.api.service.PosteService;
+import com.mutuelle.api.security.AccessTokenService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -25,6 +26,9 @@ public class AuthController {
     @Autowired
     private PosteService posteService;
 
+    @Autowired
+    private AccessTokenService accessTokenService;
+
     @PostMapping("/login-membre")
     public ResponseEntity<LoginResponse> loginMembre(@Valid @RequestBody LoginRequest request) {
         Optional<Membre> membreOpt = membreService.loginMembre(request.getLogin(), request.getPassword());
@@ -33,6 +37,7 @@ public class AuthController {
                     .success(true)
                     .message("Connexion réussie en tant que membre")
                     .data(membreOpt.get())
+                    .accessToken(accessTokenService.issue(membreOpt.get().getId(), "MEMBRE", "member"))
                     .build());
         }
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(LoginResponse.builder()
@@ -49,6 +54,8 @@ public class AuthController {
                     .success(true)
                     .message("Connexion réussie au compte à responsabilité : " + posteOpt.get().getIntitule())
                     .data(posteOpt.get())
+                    .accessToken(accessTokenService.issue(posteOpt.get().getId(),
+                            posteOpt.get().getIntitule().name(), "administration"))
                     .build());
         }
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(LoginResponse.builder()

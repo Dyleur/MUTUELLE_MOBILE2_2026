@@ -1,6 +1,7 @@
 package com.mutuelle.api.controller;
 
 import com.mutuelle.api.dto.LoginResponse;
+import com.mutuelle.api.dto.RefusRemboursementRequest;
 import com.mutuelle.api.dto.RemboursementRequest;
 import com.mutuelle.api.entity.Remboursement;
 import com.mutuelle.api.service.RemboursementService;
@@ -52,9 +53,11 @@ public class RemboursementController {
     }
 
     @PostMapping("/{id}/refuser")
-    public ResponseEntity<?> refuserRemboursement(@PathVariable String id) {
+    public ResponseEntity<?> refuserRemboursement(@PathVariable String id,
+            @Valid @RequestBody(required = false) RefusRemboursementRequest request) {
         try {
-            Remboursement remboursement = remboursementService.refuserRemboursement(id);
+            Remboursement remboursement = remboursementService.refuserRemboursement(
+                    id, request == null ? null : request.getMotif());
             return ResponseEntity.ok(remboursement);
         } catch (IllegalArgumentException | IllegalStateException e) {
             return ResponseEntity.badRequest().body(LoginResponse.builder()

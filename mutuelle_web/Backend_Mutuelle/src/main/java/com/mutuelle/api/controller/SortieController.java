@@ -9,10 +9,13 @@ import com.mutuelle.api.entity.ParametresAide;
 import com.mutuelle.api.entity.Pret;
 import com.mutuelle.api.entity.Sortie;
 import com.mutuelle.api.service.SortieService;
+import com.mutuelle.api.service.RemboursementService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.List;
 
@@ -23,6 +26,9 @@ public class SortieController {
 
     @Autowired
     private SortieService sortieService;
+
+    @Autowired
+    private RemboursementService remboursementService;
 
     @GetMapping("/membres/{membreId}/solde-total")
     public ResponseEntity<SoldeTotalResponse> obtenirSoldeTotal(@PathVariable String membreId) {
@@ -37,7 +43,8 @@ public class SortieController {
 
     @GetMapping("/membres/{membreId}/prets")
     public ResponseEntity<List<Pret>> obtenirPretsDuMembre(@PathVariable String membreId) {
-        return ResponseEntity.ok(sortieService.obtenirPretsDuMembre(membreId));
+        if (!peutLireMembre(membreId)) return ResponseEntity.status(403).build();
+        return ResponseEntity.ok(remboursementService.obtenirPretsDuMembre(membreId));
     }
 
     @GetMapping("/membres/{membreId}/eligible-aide")
@@ -48,6 +55,7 @@ public class SortieController {
 
     @GetMapping("/membres/{membreId}/eligible-pret")
     public ResponseEntity<EligibilityResponse> verifierEligibilitePret(@PathVariable String membreId) {
+        if (!peutLireMembre(membreId)) return ResponseEntity.status(403).build();
         EligibilityResponse response = sortieService.verifierEligibilitePret(membreId);
         return ResponseEntity.ok(response);
     }
@@ -120,6 +128,12 @@ public class SortieController {
     @PostMapping("/sorties/{id}/accepter-tr")
     public ResponseEntity<?> accepterTr(@PathVariable String id) {
         try {
+            boolean secretary = currentRole("SECRETAIRE_GENERAL");
+            boolean treasurer = currentRole("TRESORIER");
+            if (sortieService.estDemandePret(id) || !treasurer || secretary) {
+                return ResponseEntity.status(403).body(new EligibilityResponse(false,
+                        "Le Trésorier ne dispose pas de droits d'écriture PB-02 sur les emprunts."));
+            }
             Sortie sortie = sortieService.accepterTr(id);
             return ResponseEntity.ok(sortie);
         } catch (IllegalStateException | IllegalArgumentException e) {
@@ -130,6 +144,12 @@ public class SortieController {
     @PostMapping("/sorties/{id}/refuser-tr")
     public ResponseEntity<?> refuserTr(@PathVariable String id) {
         try {
+            boolean secretary = currentRole("SECRETAIRE_GENERAL");
+            boolean treasurer = currentRole("TRESORIER");
+            if (sortieService.estDemandePret(id) || !treasurer || secretary) {
+                return ResponseEntity.status(403).body(new EligibilityResponse(false,
+                        "Le Trésorier ne dispose pas de droits d'écriture PB-02 sur les emprunts."));
+            }
             Sortie sortie = sortieService.refuserTr(id);
             return ResponseEntity.ok(sortie);
         } catch (IllegalStateException | IllegalArgumentException e) {
@@ -145,5 +165,23 @@ public class SortieController {
         } catch (IllegalStateException | IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(new EligibilityResponse(false, e.getMessage()));
         }
+    }
+
+    private boolean peutLireMembre(String membreId) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()) return false;
+        if (authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().startsWith("ROLE_")
+                && !"ROLE_MEMBRE".equals(a.getAuthority()))) return true;
+        return "ROLE_MEMBRE".equals(currentAuthority()) && membreId.equals(authentication.getName());
+    }
+
+    private boolean currentRole(String role) {
+        return ("ROLE_" + role).equals(currentAuthority());
+    }
+
+    private String currentAuthority() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication == null ? "" : authentication.getAuthorities().stream()
+                .map(org.springframework.security.core.GrantedAuthority::getAuthority).findFirst().orElse("");
     }
 }

@@ -15,7 +15,7 @@ interface AuthTokens {
   refresh: string;
 }
 
-/** Déconnecte l'utilisateur sans appeler le backend (aucun endpoint /auth/logout réel). */
+/** Déconnecte l'utilisateur localement; les bearer tokens expirent après une heure. */
 export const logout = async () => {
   await AsyncStorage.multiRemove([
     ASYNC_STORAGE_KEYS.accessToken,
@@ -30,8 +30,7 @@ export const logout = async () => {
  * - membre      -> POST /api/auth/login-membre
  * - administration -> POST /api/auth/login-administration
  * Le corps est { login, password } et la réponse { success, message, data }.
- * Aucun token n'est émis par ce backend : les champs tokens restent vides pour
- * compatibilité avec les anciens appelants.
+ * Le backend émet un jeton signé de courte durée avec le rôle vérifié.
  */
 export const login = async (
   identifier: string,
@@ -66,15 +65,19 @@ export const login = async (
   if (!user.id) {
     throw new Error("Identifiant utilisateur absent de la réponse du backend réel");
   }
+  const accessToken = String(payload?.accessToken ?? "");
+  if (!accessToken) throw new Error("Le backend n'a pas fourni de jeton d'accès.");
 
-  // Nettoyage des_tokens JWT de l'ancien backend s'ils existent encore sur l'appareil.
+  // Nettoyage des anciens jetons d'accès s'ils existent encore sur l'appareil.
   await AsyncStorage.multiRemove([
     ASYNC_STORAGE_KEYS.accessToken,
     ASYNC_STORAGE_KEYS.refreshToken,
   ]);
-  await AsyncStorage.setItem(ASYNC_STORAGE_KEYS.currentUser, JSON.stringify(user));
-
-  return { tokens: { access: "", refresh: "" }, user };
+  await AsyncStorage.multiSet([
+    [ASYNC_STORAGE_KEYS.accessToken, accessToken],
+    [ASYNC_STORAGE_KEYS.currentUser, JSON.stringify(user)],
+  ]);
+  return { tokens: { access: accessToken, refresh: "" }, user };
 };
 
 /** Le backend web ne gère pas les refresh tokens. */

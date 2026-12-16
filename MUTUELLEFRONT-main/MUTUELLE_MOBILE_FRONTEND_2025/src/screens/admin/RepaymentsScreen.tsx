@@ -213,7 +213,7 @@ const RepaymentCard = ({ item, index }: any) => {
   );
 };
 // ⚠️ Composant carte de pénalité
-const PenaltyCard = ({ item, index, onPayPenalty, isReadOnly = false }: any) => {
+const PenaltyCard = ({ item, index }: any) => {
   const animatedValue = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -257,19 +257,19 @@ const PenaltyCard = ({ item, index, onPayPenalty, isReadOnly = false }: any) => 
           </View>
           <View style={styles.amountContainer}>
             <Text style={[styles.amount, { color: COLORS.error }]}>{formatMoney(item.penaltyAmount)}</Text>
-            <Text style={[styles.date, { color: COLORS.error }]}>Pénalité due</Text>
+            <Text style={[styles.date, { color: COLORS.error }]}>{item.status === "APPLIQUEE" ? "Pénalité enregistrée" : item.status}</Text>
           </View>
         </View>
 
         <View style={styles.cardDetails}>
           <View style={styles.detailRow}>
             <View style={styles.detailItem}>
-              <Text style={styles.detailLabel}>Sessions de retard</Text>
-              <Text style={[styles.detailValue, { color: COLORS.error, fontWeight: 'bold' }]}>{item.delaySessions} sessions</Text>
+              <Text style={styles.detailLabel}>Emprunt concerné</Text>
+              <Text style={[styles.detailValue, { color: COLORS.error, fontWeight: 'bold' }]}>{item.loanId}</Text>
             </View>
             <View style={styles.detailItem}>
-              <Text style={styles.detailLabel}>Cycles de pénalité</Text>
-              <Text style={styles.detailValue}>{item.periodsOfDelay}</Text>
+              <Text style={styles.detailLabel}>Date d'application</Text>
+              <Text style={styles.detailValue}>{item.dateApplication ? new Date(item.dateApplication).toLocaleDateString() : "—"}</Text>
             </View>
           </View>
           <View style={styles.detailRow}>
@@ -277,14 +277,7 @@ const PenaltyCard = ({ item, index, onPayPenalty, isReadOnly = false }: any) => 
               <Text style={styles.detailLabel}>Dette restante</Text>
               <Text style={styles.detailValue}>{formatMoney(item.remainingAmount)}</Text>
             </View>
-            {!isReadOnly && (
-              <TouchableOpacity
-                style={[styles.emptyButton, { backgroundColor: COLORS.error, marginTop: 0, paddingVertical: 6, paddingHorizontal: 12, height: 'auto' }]}
-                onPress={() => onPayPenalty(item)}
-              >
-                <Text style={[styles.emptyButtonText, { fontSize: 13 }]}>Payer pénalité</Text>
-              </TouchableOpacity>
-            )}
+            <Text style={styles.detailValue}>Pénalité enregistrée</Text>
           </View>
         </View>
       </LinearGradient>
@@ -818,12 +811,13 @@ export default function RepaymentsScreen() {
 
         // Calcul du cumul historique pour ce prêt
         const prevPaid = cumulativeRepayments.get(lId) || 0;
-        const currentRepayment = Number(rep.montant || 0);
+        const isValidated = String(rep?.statut ?? rep?.notes ?? "") === "valide_tr";
+        const currentRepayment = isValidated ? Number(rep.montant || 0) : 0;
         const newPaid = prevPaid + currentRepayment;
         cumulativeRepayments.set(lId, newPaid);
 
         // Reste à rembourser au moment de ce paiement
-        const montantRestant = Math.max(0, totalDue - newPaid);
+        const montantRestant = Math.max(0, Number(originalLoan.soldeRestant ?? originalLoan.remainingAmount ?? (totalDue - newPaid)));
 
         return {
           ...rep,
@@ -877,81 +871,20 @@ export default function RepaymentsScreen() {
     });
   }, [repaymentsArr, debouncedSearch]);
 
-  // 🔴 Calcul des pénalités
+  // Les pénalités affichées sont les enregistrements persistés renvoyés par le backend.
   const penaltiesData = useMemo(() => {
-    if (!allSessionsRaw || !loansRaw) return [];
-
-    const allSessions = Array.isArray(allSessionsRaw) ? allSessionsRaw : (allSessionsRaw as any).results || [];
     const allLoans = Array.isArray(loansRaw) ? loansRaw : (loansRaw as any).results || [];
-    const sortedSessions = [...allSessions].sort((a, b) => new Date(a.date_creation).getTime() - new Date(b.date_creation).getTime());
-
-    // Trouver l'index de la session courante
-    const currentIndex = sortedSessions.findIndex(s => s.id === session?.id || s.statut === 'EN_COURS' || s.status === 'IN_PROGRESS' || s.is_en_cours === true);
-    if (currentIndex === -1) return [];
-
-    const penaltyThreshold = mutuelleConfig?.loanPenaltySessionThreshold || 3;
-    const penaltyAmount = mutuelleConfig?.loanPenaltyFixedAmount || 5000;
-
-    const penalties = [];
-
-    for (const loan of allLoans) {
-      if (loan.statut !== 'EN_COURS' && loan.statut !== 'EN_RETARD') continue;
-
-      const mId = loan.membre_info?.id || loan.membre_numero;
-      const memberAcc = memberAccounts?.find(acc => acc.memberId?.toString() === mId?.toString());
-      const remainingAmount = memberAcc ? Number(memberAcc.borrowAmount || 0) : Number(loan.montant_restant_a_rembourser || 0);
-
-      if (remainingAmount <= 0) continue; // Remboursement complet effectué
-
-      // Chercher le dernier remboursement pour cet emprunt
-      const loanRepayments = repaymentsArr.filter(r => r.emprunt_info?.id?.toString() === loan.id?.toString());
-
-      let lastActivitySessionId = loan.session_id || loan.session?.id;
-
-      if (loanRepayments.length > 0) {
-        // Le dernier remboursement réinitialise le compteur
-        const sortedRepayments = [...loanRepayments].sort((a, b) => new Date(b.date_remboursement).getTime() - new Date(a.date_remboursement).getTime());
-        const lastRepayment = sortedRepayments[0];
-        const repSessionName = lastRepayment.session_nom;
-        const s = sortedSessions.find(s => s.nom === repSessionName || s.name === repSessionName);
-        if (s) lastActivitySessionId = s.id;
-      }
-
-      let baselineIndex = sortedSessions.findIndex(s => s.id === lastActivitySessionId);
-      if (baselineIndex === -1) {
-        // Fallback sur la date de l'emprunt
-        const loanDate = new Date(loan.date_emprunt || loan.date).getTime();
-        for (let i = 0; i < sortedSessions.length; i++) {
-          if (new Date(sortedSessions[i].date_creation).getTime() >= loanDate) {
-            baselineIndex = i;
-            break;
-          }
-        }
-      }
-
-      if (baselineIndex !== -1 && currentIndex > baselineIndex) {
-        const delaySessions = currentIndex - baselineIndex;
-        if (delaySessions >= penaltyThreshold) {
-          const periodsOfDelay = Math.floor(delaySessions / penaltyThreshold);
-          const totalPenalty = periodsOfDelay * penaltyAmount;
-
-          if (totalPenalty > 0) {
-            penalties.push({
-              id: `penalty_${loan.id}`,
-              memberId: mId,
-              memberName: loan.membre_info?.membre_nom || loan.membre_nom || `Membre #${mId}`,
-              loanId: loan.id,
-              remainingAmount,
-              delaySessions,
-              periodsOfDelay,
-              penaltyAmount: totalPenalty,
-            });
-          }
-        }
-      }
-    }
-    return penalties;
-  }, [allSessionsRaw, loansRaw, repaymentsArr, session, mutuelleConfig, memberAccounts]);
+    return allLoans.flatMap((loan: any) => (Array.isArray(loan.penalites) ? loan.penalites : []).map((penalty: any) => ({
+      id: penalty.id,
+      memberId: loan.membre_info?.id ?? loan.membre_numero ?? loan.membre,
+      memberName: loan.membre_nom ?? loan.membre_info?.nom_complet ?? "Membre",
+      loanId: loan.id,
+      dateApplication: penalty.dateApplication,
+      status: "APPLIQUEE",
+      penaltyAmount: Number(penalty.montant ?? 0),
+      remainingAmount: Number(loan.soldeRestant ?? loan.remainingAmount ?? 0),
+    })));
+  }, [loansRaw]);
 
   // Gestion du refresh
   const handleRefresh = useCallback(async () => {
@@ -975,12 +908,7 @@ export default function RepaymentsScreen() {
 
     const allLoans = Array.isArray(loansRaw) ? loansRaw : (loansRaw as any)?.results || [];
     const loan = allLoans.find((l: any) => l.id?.toString() === data.emprunt?.toString());
-    const acc = memberAccounts?.find(a => Number(a.memberId) === Number(data.membre));
-
-    // Total remaining before this payment
-    const totalDue = loan ? (loan.montant_total_a_rembourser || (loan.montant_emprunte || loan.amount || 0)) : 0;
-    const alreadyPaid = acc ? Math.max(0, Number(loan?.montant_emprunte || loan?.amount || 0) - Number(acc.borrowAmount || 0)) : (loan?.montant_rembourse || 0);
-    const beforeBalance = totalDue - alreadyPaid;
+    const beforeBalance = Number(loan?.soldeRestant ?? loan?.remainingAmount ?? 0);
     const afterBalance = Math.max(0, beforeBalance - data.montant);
 
     setPendingRepaymentData(data);
@@ -1028,8 +956,8 @@ export default function RepaymentsScreen() {
       setResultModal({
         visible: true,
         type: 'success',
-        title: 'Remboursement validé !',
-        message: `Le versement de ${formatMoney(montant)} a été enregistré avec succès.`,
+        title: 'Demande enregistrée',
+        message: `La demande de remboursement de ${formatMoney(montant)} est en attente de validation.`,
       });
     } catch (error: any) {
       setShowConfirmationModal(false);
@@ -1040,14 +968,6 @@ export default function RepaymentsScreen() {
         message: error?.userFriendlyMessage || "Impossible d'enregistrer le remboursement.",
       });
     }
-  };
-
-  const handlePayPenalty = (penalty: any) => {
-    Alert.alert(
-      "Simulation de paiement",
-      `Paiement de ${formatMoney(penalty.penaltyAmount)} pour la pénalité de ${penalty.memberName} enregistré avec succès !`,
-      [{ text: "OK" }]
-    );
   };
 
   return (
@@ -1183,7 +1103,7 @@ export default function RepaymentsScreen() {
               data={penaltiesData}
               keyExtractor={(item) => item.id}
               renderItem={({ item, index }) => (
-                <PenaltyCard item={item} index={index} onPayPenalty={handlePayPenalty} isReadOnly={isReadOnly} />
+                <PenaltyCard item={item} index={index} />
               )}
               contentContainerStyle={styles.listContent}
               showsVerticalScrollIndicator={false}

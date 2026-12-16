@@ -15,7 +15,11 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.HashSet;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 
 @Service
@@ -37,6 +41,15 @@ public class ExerciceService {
 
     @Autowired
     private ParametresGenerauxService parametresGenerauxService;
+
+    @Autowired
+    private ActiveSessionProvider activeSessionProvider;
+
+    @Autowired
+    private SessionClosureRegistry sessionClosureRegistry;
+
+    @Autowired
+    private InteretSessionService interetSessionService;
 
     public Optional<Exercice> getExerciceEnCours() {
         return exerciceRepository.findByStatut("en cours");
@@ -133,13 +146,39 @@ public class ExerciceService {
             throw new IllegalStateException("Impossible de clôturer l'exercice s'il y a des prêts en cours.");
         }
 
+        ActiveSessionProvider.ActiveSessionReference session = activeSessionProvider.getActiveSession()
+                .filter(candidate -> active.getId().equals(candidate.exerciceId()))
+                .orElseThrow(() -> new IllegalStateException(
+                        "Clôture impossible : aucune session active correspondant à l'exercice n'est disponible."));
+        Map<String, BigDecimal> epargneEligibleParMembre = epargneEligibleParMembre(session.id());
+        sessionClosureRegistry.begin(session.id(), active.getId());
+        try {
+            interetSessionService.redistribuerACloture(session.id(), active.getId(), epargneEligibleParMembre);
+        } finally {
+            sessionClosureRegistry.end(session.id(), active.getId());
+        }
+
         active.setStatut("ferme");
         active.setDateFermeture(LocalDateTime.now());
         Exercice saved = exerciceRepository.save(active);
 
-        log.info("[EXERCICE] Exercice clôturé (ID: {})", saved.getId());
+        log.info("[EXERCICE] Exercice clôturé (ID: {}, session: {}).", saved.getId(), session.id());
 
         return saved;
+    }
+
+    private Map<String, BigDecimal> epargneEligibleParMembre(String sessionId) {
+        Set<String> emprunteurs = new HashSet<>();
+        pretRepository.findUndistributedBySession(sessionId)
+                .forEach(pret -> emprunteurs.add(pret.getMembre().getId()));
+        Map<String, BigDecimal> epargneParMembre = new TreeMap<>();
+        membreRepository.findAll().forEach(membre -> {
+            BigDecimal epargne = membre.getEpargne();
+            if (epargne != null && epargne.signum() > 0 && !emprunteurs.contains(membre.getId())) {
+                epargneParMembre.put(membre.getId(), epargne);
+            }
+        });
+        return epargneParMembre;
     }
 
     public void supprimerExercice(String id) {

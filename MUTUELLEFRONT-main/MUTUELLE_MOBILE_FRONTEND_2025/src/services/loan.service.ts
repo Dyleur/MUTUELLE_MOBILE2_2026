@@ -1,5 +1,7 @@
 import api from "../api/axiosInstance";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { WEB_ENDPOINTS } from "../constants/api";
+import { ASYNC_STORAGE_KEYS } from "../constants/config";
 import { Loan, Repayment } from "../types/loan.types";
 import { buildMembreMap, toNumber, toText, unwrap } from "../adapters/webBackendData";
 
@@ -21,8 +23,14 @@ const membreNom = (m: any): string =>
   m ? [toText(m.prenom), toText(m.nom)].filter(Boolean).join(" ") : "Membre inconnu";
 
 export const fetchLoans = async (params?: Record<string, any>): Promise<Loan[]> => {
+  const rawUser = await AsyncStorage.getItem(ASYNC_STORAGE_KEYS.currentUser);
+  const storedUser: any = rawUser ? JSON.parse(rawUser) : null;
+  const ownMemberId = storedUser?.is_membre ? String(storedUser?.id ?? "") : "";
+  const loansEndpoint = ownMemberId
+    ? `/api/membres/${encodeURIComponent(ownMemberId)}/prets`
+    : WEB_ENDPOINTS.prets;
   const [response, membres] = await Promise.all([
-    api.get(WEB_ENDPOINTS.prets).catch(() => null),
+    api.get(loansEndpoint),
     fetchMembresMap(),
   ]);
   const data = unwrap(response);
@@ -47,7 +55,7 @@ export const fetchLoans = async (params?: Record<string, any>): Promise<Loan[]> 
       return {
         id: toText(p?.id),
         amount: montant,
-        remainingAmount: statut === "REMBOURSE" ? 0 : aRembourser,
+        remainingAmount: toNumber(p?.soldeRestant, statut === "REMBOURSE" ? 0 : aRembourser),
         interestAmount: aRembourser - montant,
         status: statut,
         date: toText(p?.datePret),
@@ -66,6 +74,9 @@ export const fetchLoans = async (params?: Record<string, any>): Promise<Loan[]> 
           : undefined,
         montant_emprunte: montant,
         montant_total_a_rembourser: aRembourser,
+        montant_interet_retenu: toNumber(p?.montantInteretRetenu),
+        montant_verse: toNumber(p?.montantVerse),
+        montant_restant_a_rembourser: toNumber(p?.soldeRestant, aRembourser),
         montant_rembourse: rembourse,
         date_emprunt: toText(p?.datePret),
         statut,
@@ -73,6 +84,7 @@ export const fetchLoans = async (params?: Record<string, any>): Promise<Loan[]> 
         session_nom: "",
         notes: toText(p?.raison),
         remboursements_details: [],
+        penalites: Array.isArray(p?.penalites) ? p.penalites : [],
       };
     });
 };
@@ -105,9 +117,7 @@ export const createLoan = async (payload: any): Promise<Loan> => {
 };
 
 export const fetchRepayments = async (params?: Record<string, any>): Promise<Repayment[]> => {
-  const pretsRes = await api.get(WEB_ENDPOINTS.prets).catch(() => null);
-  const prets = unwrap(pretsRes);
-  if (!Array.isArray(prets)) return [];
+  const prets = await fetchLoans();
 
   const cibles = params?.pretId
     ? prets.filter((p: any) => String(p?.id) === String(params.pretId))
@@ -115,9 +125,7 @@ export const fetchRepayments = async (params?: Record<string, any>): Promise<Rep
 
   const results = await Promise.all(
     cibles.map(async (pret: any) => {
-      const response = await api
-        .get(`/api/prets/${encodeURIComponent(String(pret.id))}/remboursements`)
-        .catch(() => null);
+      const response = await api.get(`/api/prets/${encodeURIComponent(String(pret.id))}/remboursements`);
       const data = unwrap(response);
       return (Array.isArray(data) ? data : []).map((r: any): Repayment => {
         const montant = toNumber(r?.montant);
@@ -126,7 +134,7 @@ export const fetchRepayments = async (params?: Record<string, any>): Promise<Rep
           emprunt: toText(pret?.id),
           emprunt_info: {
             id: toText(pret?.id),
-            membre_id: String(pret?.membre?.id ?? pret?.membreId ?? ""),
+            membre_id: String(pret?.membre?.id ?? pret?.membre ?? pret?.membreId ?? ""),
             membre_nom: membreNom(pret?.membre),
             montant_emprunte: toNumber(pret?.montant),
             montant_total_a_rembourser: toNumber(pret?.montantARembourser),

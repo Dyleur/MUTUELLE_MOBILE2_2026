@@ -18,6 +18,7 @@ Le projet contient :
 
 1. **Vérifier le fichier `.env`**
    Un fichier `.env` a été généré à la racine avec des valeurs par défaut. Vous pouvez modifier ces valeurs selon vos besoins.
+   Ajoutez `MUTUELLE_JWT_SECRET` avec une clé aléatoire d'au moins 32 caractères. Gardez le fichier `.env` local et ne le publiez pas.
 
 2. **Lancer les conteneurs**
    Pour lancer la base de données et l'API Spring Boot, exécutez la commande suivante à la racine :
@@ -61,6 +62,7 @@ Si vous préférez exécuter l'application Spring Boot directement sur votre mac
    export DB_NAME=mutuelle_db
    export DB_USER=mutuelle_user
    export DB_PASSWORD=mutuelle_pass
+   export MUTUELLE_JWT_SECRET="$(openssl rand -base64 48)"
    ```
 
 3. **Lancer le serveur Spring Boot** :

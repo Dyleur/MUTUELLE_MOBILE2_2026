@@ -40,6 +40,8 @@ class JournalEtBilanTests {
     @Autowired private VersementRepository versementRepository;
     @Autowired private SortieRepository sortieRepository;
     @Autowired private PretRepository pretRepository;
+    @Autowired private PenalitePretRepository penalitePretRepository;
+    @Autowired private DistributionInteretsSessionRepository distributionRepository;
     @Autowired private RemboursementRepository remboursementRepository;
     @Autowired private ExerciceRepository exerciceRepository;
     @Autowired private OperationRepository operationRepository;
@@ -59,6 +61,8 @@ class JournalEtBilanTests {
     @BeforeEach
     void setUp() {
         operationRepository.deleteAll();
+        distributionRepository.deleteAll();
+        penalitePretRepository.deleteAll();
         remboursementRepository.deleteAll();
         pretRepository.deleteAll();
         sortieRepository.deleteAll();
@@ -422,7 +426,6 @@ class JournalEtBilanTests {
 
         Sortie demande = sortieService.demanderPret(emprunteur.getId(), new BigDecimal("100000.00"));
         sortieService.accepterSg(demande.getId());
-        sortieService.accepterTr(demande.getId());
 
         List<Operation> ecrituresPret = journal.rechercher(
                 TypeOperation.PRET, null, null, null, null, null);

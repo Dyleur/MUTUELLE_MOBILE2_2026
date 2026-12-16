@@ -28,6 +28,15 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import com.mutuelle.api.service.ActiveSessionProvider;
+import com.mutuelle.api.service.InteretSessionService;
+import com.mutuelle.api.repository.PenalitePretRepository;
+import com.mutuelle.api.repository.DistributionInteretsSessionRepository;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -68,6 +77,18 @@ class ApiApplicationTests {
     private RemboursementRepository remboursementRepository;
 
     @Autowired
+    private PenalitePretRepository penalitePretRepository;
+
+    @Autowired
+    private DistributionInteretsSessionRepository distributionRepository;
+
+    @Autowired
+    private InteretSessionService interetSessionService;
+
+    @Autowired
+    private ActiveSessionProvider activeSessionProvider;
+
+    @Autowired
     private com.mutuelle.api.repository.ParametresAideRepository parametresAideRepository;
 
     @Autowired
@@ -90,6 +111,8 @@ class ApiApplicationTests {
         // il doit être purgé en premier pour que les suppressions ci-dessous
         // ne heurtent pas la contrainte d'intégrité fk_operations_membre.
         operationRepository.deleteAll();
+        distributionRepository.deleteAll();
+        penalitePretRepository.deleteAll();
         remboursementRepository.deleteAll();
         pretRepository.deleteAll();
         sortieRepository.deleteAll();
@@ -124,6 +147,17 @@ class ApiApplicationTests {
                 .save(ParametresAide.builder().typeAide("maladie").montant(new BigDecimal("100000.00")).build());
         parametresAideRepository
                 .save(ParametresAide.builder().typeAide("mariage").montant(new BigDecimal("50000.00")).build());
+    }
+
+    @Test
+    void activeSessionIsBackedByCurrentExercise() {
+        membreService.enregistrerMembre(CreateMembreRequest.builder()
+                .nom("SESSION").prenom("Test").couriel("session.provider@mutuelle.cm")
+                .telephone("677000001").inscriptionPayee(true).build());
+        Exercice exercise = exerciceService.ouvrirExercice(false).getExercice();
+        ActiveSessionProvider.ActiveSessionReference session = activeSessionProvider.getActiveSession().orElseThrow();
+        assertEquals(exercise.getId(), session.id());
+        assertEquals(exercise.getId(), session.exerciceId());
     }
 
     /** Ouvre un exercice et attribue les dettes aux membres déjà enregistrés. */
@@ -637,23 +671,17 @@ class ApiApplicationTests {
         parametresGenerauxRepository.save(params);
 
         // 6. Demander 40 000 FCFA (valide: < 50 000 et caisse = 100 000)
-        Sortie sortie = sortieService.demanderPret(membreAline.getId(), new BigDecimal("40000.00"));
+        Sortie demandePret = sortieService.demanderPret(membreAline.getId(), new BigDecimal("40000.00"));
+        assertEquals(StatutSortie.en_attente_secretaire_general, demandePret.getStatut());
+        Sortie sortie = sortieService.accepterSg(demandePret.getId());
         assertNotNull(sortie.getId());
         assertEquals(new BigDecimal("40000.00"), sortie.getMontant());
-        assertEquals(StatutSortie.en_attente_secretaire_general, sortie.getStatut());
+        assertEquals(StatutSortie.accepte_par_secretaire_general, sortie.getStatut());
         assertEquals("pret", sortie.getRaison());
-
-        // 7. Validation SG
-        Sortie sortieSg = sortieService.accepterSg(sortie.getId());
-        assertEquals(StatutSortie.en_attente_tresorier, sortieSg.getStatut());
-
-        // 8. Validation Tresorier : finalise l'emprunt (plus de confirmation membre)
-        Sortie sortieTr = sortieService.accepterTr(sortieSg.getId());
-        assertEquals(StatutSortie.accepte_par_sg_accepte_par_tr, sortieTr.getStatut());
 
         // Confirmation membre refusée pour un emprunt
         assertThrows(IllegalStateException.class, () -> {
-            sortieService.confirmerMembre(sortieTr.getId());
+            sortieService.confirmerMembre(sortie.getId());
         });
 
         // Intérêts calculés : 40 000 * 0.03 = 1 200 FCFA
@@ -680,15 +708,25 @@ class ApiApplicationTests {
         Membre paulApres = membreRepository.findById(membrePaul.getId()).orElseThrow();
         Membre alineApres = membreRepository.findById(membreAline.getId()).orElseThrow();
 
-        assertEquals(0, anneApres.getInteret().compareTo(new BigDecimal("800.00")));
-        assertEquals(0, paulApres.getInteret().compareTo(new BigDecimal("400.00")));
+        assertEquals(0, anneApres.getInteret().compareTo(BigDecimal.ZERO));
+        assertEquals(0, paulApres.getInteret().compareTo(BigDecimal.ZERO));
         assertEquals(0, alineApres.getInteret().compareTo(BigDecimal.ZERO)); // L'emprunteur n'obtient rien
+        assertThrows(IllegalStateException.class, () -> interetSessionService.redistribuerACloture(
+                pretEnregistre.getSessionInteretId(), exerciceEnCours.getId(),
+                Map.of(membreAnne.getId(), new BigDecimal("20000.00"), membrePaul.getId(), new BigDecimal("10000.00"))));
+        Remboursement remboursementInteret = remboursementService.demanderRemboursement(
+                pretEnregistre.getId(), pretEnregistre.getMontantARembourser());
+        remboursementService.validerRemboursement(remboursementInteret.getId());
+        exerciceService.cloturerExercice();
+        assertEquals(0, membreRepository.findById(membreAnne.getId()).orElseThrow().getInteret()
+                .compareTo(new BigDecimal("800.00")));
+        assertEquals(0, membreRepository.findById(membrePaul.getId()).orElseThrow().getInteret()
+                .compareTo(new BigDecimal("400.00")));
+        assertTrue(distributionRepository.existsBySessionId(pretEnregistre.getSessionInteretId()));
 
-        // 10. Tester qu'Aline ne peut plus demander un prêt car elle a un prêt non
-        // remboursé
+        // 10. Le prêt soldé permet à Aline de redevenir éligible.
         EligibilityResponse eligibilityApres = sortieService.verifierEligibilitePret(membreAline.getId());
-        assertFalse(eligibilityApres.isEligible());
-        assertTrue(eligibilityApres.getMessage().contains("emprunt non remboursé"));
+        assertTrue(eligibilityApres.isEligible());
     }
 
     @Test
@@ -787,9 +825,8 @@ class ApiApplicationTests {
 
         // Demander un prêt
         Sortie sortie = sortieService.demanderPret(membre.getId(), new BigDecimal("10000.00"));
-        sortieService.accepterSg(sortie.getId());
-        Sortie sortieTr = sortieService.accepterTr(sortie.getId());
-        assertEquals(StatutSortie.accepte_par_sg_accepte_par_tr, sortieTr.getStatut());
+        Sortie sortieAcceptee = sortieService.accepterSg(sortie.getId());
+        assertEquals(StatutSortie.accepte_par_secretaire_general, sortieAcceptee.getStatut());
 
         // La dette du membre doit être égale au capital prêté (10 000)
         Membre membreApresPret = membreRepository.findById(membre.getId()).orElseThrow();
@@ -807,6 +844,8 @@ class ApiApplicationTests {
         // Demander un remboursement partiel
         Remboursement remb1 = remboursementService.demanderRemboursement(pret.getId(), new BigDecimal("4000.00"));
         assertEquals("en_attente_tr", remb1.getStatut());
+        assertThrows(IllegalArgumentException.class, () -> remboursementService.demanderRemboursement(
+                pret.getId(), new BigDecimal("6001.00")));
 
         // Valider le remboursement partiel
         Remboursement remb1Valide = remboursementService.validerRemboursement(remb1.getId());
@@ -820,6 +859,8 @@ class ApiApplicationTests {
         Pret pretApresRemb1 = pretRepository.findById(pret.getId()).orElseThrow();
         assertEquals("non rembourse", pretApresRemb1.getStatut());
         assertNotNull(pretApresRemb1.getDateRemboursement());
+        assertThrows(IllegalArgumentException.class, () -> remboursementService.demanderRemboursement(
+                pret.getId(), new BigDecimal("6001.00")));
 
         // Demander remboursement restant (6 000)
         Remboursement remb2 = remboursementService.demanderRemboursement(pret.getId(), new BigDecimal("6000.00"));
@@ -837,6 +878,81 @@ class ApiApplicationTests {
         // Éligible à un nouveau prêt
         EligibilityResponse eligibilityPret2 = sortieService.verifierEligibilitePret(membre.getId());
         assertTrue(eligibilityPret2.isEligible());
+    }
+
+    @Test
+    void refusRemboursementConserveMotifSansMouvementFinancier() {
+        Membre membre = membreService.enregistrerMembre(CreateMembreRequest.builder()
+                .nom("REFUS").prenom("Test").couriel("refus.remboursement@mutuelle.cm")
+                .telephone("677000002").inscriptionPayee(true).build());
+        ouvrirExercicePourTests();
+        Pret pret = pretRepository.save(Pret.builder()
+                .id(UUID.randomUUID().toString())
+                .montant(new BigDecimal("10000.00"))
+                .montantARembourser(new BigDecimal("10000.00"))
+                .datePret(LocalDateTime.now())
+                .dateEcheance(LocalDateTime.now().plusMonths(3))
+                .membre(membre)
+                .exercice(exerciceEnCours)
+                .raison("pret")
+                .statut("non rembourse")
+                .build());
+
+        Remboursement demande = remboursementService.demanderRemboursement(
+                pret.getId(), new BigDecimal("1000.00"));
+        Remboursement refuse = remboursementService.refuserRemboursement(
+                demande.getId(), "Montant non conforme");
+
+        assertEquals("refuse_tr", refuse.getStatut());
+        assertEquals("Montant non conforme", refuse.getMotifRefus());
+        assertEquals(0, BigDecimal.ZERO.compareTo(remboursementRepository.sumValidatedByPretId(pret.getId())));
+        assertTrue(operationRepository.findAll().isEmpty());
+    }
+
+    @Test
+    void remboursementsConcurrentsNeReserventPasPlusQueLeSoldeDuPret() throws Exception {
+        Membre membre = membreService.enregistrerMembre(CreateMembreRequest.builder()
+                .nom("LOCK").prenom("Test").couriel("lock.test@mutuelle.cm")
+                .telephone("677111222").inscriptionPayee(true).build());
+        ouvrirExercicePourTests();
+        membre = membreRepository.findById(membre.getId()).orElseThrow();
+        membre.setInscriptionPayee(true);
+        membre.setSolidaritePayee(true);
+        membre.setDetteInscription(BigDecimal.ZERO);
+        membre.setDetteSolidarite(BigDecimal.ZERO);
+        membre.setEpargne(new BigDecimal("20000.00"));
+        membreRepository.save(membre);
+        ParametresGeneraux params = parametresGenerauxRepository.findBySingletonGuard((byte) 1).orElseThrow();
+        params.setCaisseEpargnes(new BigDecimal("100000.00"));
+        parametresGenerauxRepository.save(params);
+        Sortie demande = sortieService.demanderPret(membre.getId(), new BigDecimal("10000.00"));
+        sortieService.accepterSg(demande.getId());
+        Pret pret = pretRepository.findByMembreIdAndStatut(membre.getId(), "non rembourse").get(0);
+
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<Boolean> first = executor.submit(() -> {
+                start.await();
+                try {
+                    remboursementService.demanderRemboursement(pret.getId(), new BigDecimal("6000.00"));
+                    return true;
+                } catch (IllegalArgumentException | IllegalStateException ex) { return false; }
+            });
+            Future<Boolean> second = executor.submit(() -> {
+                start.await();
+                try {
+                    remboursementService.demanderRemboursement(pret.getId(), new BigDecimal("6000.00"));
+                    return true;
+                } catch (IllegalArgumentException | IllegalStateException ex) { return false; }
+            });
+            start.countDown();
+            assertNotEquals(first.get(), second.get());
+            assertEquals(0, remboursementRepository.sumPendingByPretId(pret.getId())
+                    .compareTo(new BigDecimal("6000.00")));
+        } finally {
+            executor.shutdownNow();
+        }
     }
 
     @Test
@@ -899,10 +1015,9 @@ class ApiApplicationTests {
         params.setCaisseEpargnes(new BigDecimal("100000.00"));
         parametresGenerauxRepository.save(params);
 
-        // Emprunt (finalisé à la validation TR, sans confirmation membre)
+        // Emprunt finalisé atomiquement par la Secrétaire Générale.
         Sortie sortie = sortieService.demanderPret(membre.getId(), new BigDecimal("1000.00"));
         sortieService.accepterSg(sortie.getId());
-        sortieService.accepterTr(sortie.getId());
 
         // Clôturer l'exercice doit échouer car un prêt est en cours
         assertThrows(IllegalStateException.class, () -> {

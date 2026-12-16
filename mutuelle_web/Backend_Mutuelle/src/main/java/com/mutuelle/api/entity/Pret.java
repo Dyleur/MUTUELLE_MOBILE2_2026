@@ -11,6 +11,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.List;
 
 @Entity
 @Table(name = "prets")
@@ -51,6 +52,18 @@ public class Pret {
     @Column(name = "montant_a_rembourser", nullable = false, precision = 15, scale = 2)
     private BigDecimal montantARembourser;
 
+    @Column(name = "montant_interet_retenu", precision = 15, scale = 2)
+    private BigDecimal montantInteretRetenu;
+
+    @Column(name = "montant_verse", precision = 15, scale = 2)
+    private BigDecimal montantVerse;
+
+    @Column(name = "session_interet_id", length = 36)
+    private String sessionInteretId;
+
+    @Column(name = "date_distribution_interet")
+    private LocalDateTime dateDistributionInteret;
+
     @NotNull
     @Column(name = "date_echeance", nullable = false)
     private LocalDateTime dateEcheance;
@@ -62,6 +75,12 @@ public class Pret {
 
     @Column(name = "date_remboursement")
     private LocalDateTime dateRemboursement;
+
+    @Transient
+    private BigDecimal soldeRestant;
+
+    @Transient
+    private List<PenalitePret> penalites;
 
     /**
      * Parts de chaque créancier (épargnant) dans la répartition des intérêts du prêt.

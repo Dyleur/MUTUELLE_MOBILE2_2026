@@ -8,6 +8,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import jakarta.persistence.PersistenceContext;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -16,10 +19,14 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 @Slf4j
 public class SortieService {
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     @Autowired
     private SortieRepository sortieRepository;
@@ -49,6 +56,9 @@ public class SortieService {
      */
     @Autowired
     private JournalOperationService journal;
+
+    @Autowired(required = false)
+    private ActiveSessionProvider activeSessionProvider;
 
     private String formatMontant(BigDecimal montant) {
         if (montant == null) {
@@ -110,6 +120,11 @@ public class SortieService {
 
     public List<Sortie> obtenirSortiesDuMembre(String membreId) {
         return sortieRepository.findByMembreId(membreId);
+    }
+
+    public boolean estDemandePret(String sortieId) {
+        return sortieRepository.findById(sortieId).map(s -> "pret".equals(s.getRaison()))
+                .orElseThrow(() -> new IllegalArgumentException("Sortie introuvable."));
     }
 
     public List<Pret> obtenirPretsDuMembre(String membreId) {
@@ -182,7 +197,10 @@ public class SortieService {
         boolean isDetteSolidariteNulle = membre.getDetteSolidarite() == null || membre.getDetteSolidarite().compareTo(BigDecimal.ZERO) == 0;
         boolean isDetteInscriptionNulle = membre.getDetteInscription() == null || membre.getDetteInscription().compareTo(BigDecimal.ZERO) == 0;
 
-        boolean hasNoUnpaidLoan = membre.getDette() == null || membre.getDette().compareTo(BigDecimal.ZERO) == 0;
+        boolean hasOpenLoan = !pretRepository.findByMembreIdAndStatut(membreId, "non rembourse").isEmpty();
+        boolean hasPendingLoan = sortieRepository.existsByMembreIdAndRaisonAndStatutIn(membreId, "pret",
+                List.of(StatutSortie.en_attente_secretaire_general, StatutSortie.en_attente_tresorier));
+        boolean hasNoUnpaidLoan = !hasOpenLoan && !hasPendingLoan;
 
         StringBuilder reason = new StringBuilder();
         if (!isInscriptionPayee) {
@@ -230,12 +248,13 @@ public class SortieService {
     @Transactional
     public Sortie demanderPret(String membreId, BigDecimal montant) {
         Exercice exercice = exerciceService.requireExerciceEnCours();
+        Membre membre = membreRepository.findByIdForUpdate(membreId)
+                .orElseThrow(() -> new IllegalArgumentException("Membre avec l'id " + membreId + " n'existe pas"));
         EligibilityResponse eligibility = verifierEligibilitePret(membreId);
         if (!eligibility.isEligible()) {
             throw new IllegalStateException("Emprunt impossible. " + eligibility.getMessage());
         }
 
-        Membre membre = membreRepository.findById(membreId).orElseThrow();
         ParametresGeneraux parametres = parametresGenerauxService.getParametres();
 
         BigDecimal maxPret = calculerMontantMaximumPret(membre, parametres.getFacteurEmprunt());
@@ -312,11 +331,18 @@ public class SortieService {
     @Transactional
     public Sortie accepterSg(String sortieId) {
         exerciceService.requireExerciceEnCours();
-        Sortie sortie = sortieRepository.findById(sortieId)
+        Sortie sortie = sortieRepository.findByIdForUpdate(sortieId)
                 .orElseThrow(() -> new IllegalArgumentException("Sortie avec l'id " + sortieId + " n'existe pas"));
 
         if (sortie.getStatut() != StatutSortie.en_attente_secretaire_general) {
             throw new IllegalStateException("Impossible d'accepter par le Secrétaire Général. Statut actuel invalide: " + sortie.getStatut());
+        }
+
+        if ("pret".equals(sortie.getRaison())) {
+            sortie.setStatut(StatutSortie.accepte_par_secretaire_general);
+            Sortie saved = sortieRepository.save(sortie);
+            finaliserEmprunt(saved);
+            return saved;
         }
 
         sortie.setStatut(StatutSortie.en_attente_tresorier);
@@ -329,7 +355,7 @@ public class SortieService {
     @Transactional
     public Sortie refuserSg(String sortieId) {
         exerciceService.requireExerciceEnCours();
-        Sortie sortie = sortieRepository.findById(sortieId)
+        Sortie sortie = sortieRepository.findByIdForUpdate(sortieId)
                 .orElseThrow(() -> new IllegalArgumentException("Sortie avec l'id " + sortieId + " n'existe pas"));
 
         if (sortie.getStatut() != StatutSortie.en_attente_secretaire_general) {
@@ -388,68 +414,80 @@ public class SortieService {
      * caisse épargnes, table prets, dette membre, répartition des intérêts.
      */
     private void finaliserEmprunt(Sortie sortie) {
-        ParametresGeneraux parametres = parametresGenerauxService.getParametres();
+        if (activeSessionProvider == null) {
+            throw new IllegalStateException("Octroi suspendu : le module Sessions ne fournit pas la session active.");
+        }
+        ActiveSessionProvider.ActiveSessionReference session = activeSessionProvider.getActiveSession()
+                .orElseThrow(() -> new IllegalStateException("Octroi suspendu : aucune session active n'est disponible."));
+        if (!sortie.getExercice().getId().equals(session.exerciceId())) {
+            throw new IllegalStateException("La session active ne correspond pas à l'exercice de l'emprunt.");
+        }
+
+        Membre emprunteur = membreRepository.findByIdForUpdate(sortie.getMembre().getId())
+                .orElseThrow(() -> new IllegalArgumentException("Membre emprunteur introuvable."));
+        entityManager.refresh(emprunteur, LockModeType.PESSIMISTIC_WRITE);
+        if (!pretRepository.findByMembreIdAndStatutForUpdate(emprunteur.getId(), "non rembourse").isEmpty()) {
+            throw new IllegalStateException("Ce membre possède déjà un emprunt non clôturé.");
+        }
+        if (sortieRepository.existsByMembreIdAndRaisonAndStatutInAndIdNot(emprunteur.getId(), "pret",
+                List.of(StatutSortie.en_attente_secretaire_general, StatutSortie.en_attente_tresorier), sortie.getId())) {
+            throw new IllegalStateException("Une autre demande d'emprunt du membre est encore en attente.");
+        }
+
+        ParametresGeneraux parametres = parametresGenerauxRepository.findBySingletonGuardForUpdate((byte) 1)
+                .orElseThrow(() -> new IllegalStateException("Les paramètres financiers ne sont pas initialisés."));
         BigDecimal caisseEpargnes = parametres.getCaisseEpargnes() != null ? parametres.getCaisseEpargnes() : BigDecimal.ZERO;
 
         BigDecimal montantPret = sortie.getMontant();
         BigDecimal tauxInteret = parametres.getTauxInteretEmprunts();
-        BigDecimal interets = montantPret.multiply(tauxInteret).setScale(0, RoundingMode.DOWN);
+        if (tauxInteret == null || tauxInteret.signum() < 0) {
+            throw new IllegalStateException("Le taux d'intérêt des emprunts n'est pas configuré correctement.");
+        }
+        BigDecimal interets = montantPret.multiply(tauxInteret).setScale(2, RoundingMode.HALF_UP);
 
         BigDecimal montantADeduire = montantPret.subtract(interets);
+        if (montantADeduire.signum() < 0 || caisseEpargnes.compareTo(montantADeduire) < 0) {
+            throw new IllegalStateException("Fonds insuffisants dans la caisse d'épargne au moment de l'octroi.");
+        }
         parametres.setCaisseEpargnes(caisseEpargnes.subtract(montantADeduire));
         parametresGenerauxRepository.save(parametres);
         log.info("[EMPRUNT - CAISSE] {} retiré (intérêts déduits {}) de la caisse d'épargne. Nouveau solde: {}",
                 montantPret, interets, parametres.getCaisseEpargnes());
 
-        LocalDateTime dateEcheance = LocalDateTime.now().plusMonths(parametres.getDureeMaximaleEmprunt());
+        LocalDateTime datePret = LocalDateTime.now();
+        LocalDateTime dateEcheance = datePret.plusMonths(parametres.getDureeMaximaleEmprunt());
         // Le membre rembourse uniquement le capital prêté (les intérêts sont redistribués aux épargnants).
         BigDecimal montantARembourser = montantPret;
-
-        List<Membre> tousMembres = membreRepository.findAll();
-        BigDecimal totalEpargneAutres = BigDecimal.ZERO;
-        List<Membre> beneficiaires = new ArrayList<>();
-        for (Membre m : tousMembres) {
-            if (!m.getId().equals(sortie.getMembre().getId())
-                    && m.getEpargne() != null
-                    && m.getEpargne().compareTo(BigDecimal.ZERO) > 0) {
-                totalEpargneAutres = totalEpargneAutres.add(m.getEpargne());
-                beneficiaires.add(m);
-            }
-        }
-
-        Map<String, BigDecimal> listeCreatiers = new LinkedHashMap<>();
-        if (totalEpargneAutres.compareTo(BigDecimal.ZERO) > 0) {
-            for (Membre m : beneficiaires) {
-                BigDecimal part = m.getEpargne().divide(totalEpargneAutres, 15, RoundingMode.HALF_UP);
-                listeCreatiers.put(m.getId(), part);
-            }
-        }
 
         Pret newPret = Pret.builder()
                 .id(java.util.UUID.randomUUID().toString())
                 .montant(montantPret)
-                .datePret(LocalDateTime.now())
-                .membre(sortie.getMembre())
+                .datePret(datePret)
+                .membre(emprunteur)
                 .exercice(sortie.getExercice())
                 .raison("Emprunt")
                 .montantARembourser(montantARembourser)
+                .montantInteretRetenu(interets)
+                .montantVerse(montantADeduire)
+                .sessionInteretId(session.id())
                 .dateEcheance(dateEcheance)
                 .statut("non rembourse")
-                .listeCreatiers(listeCreatiers)
                 .build();
         pretRepository.save(newPret);
-        log.info("[EMPRUNT - ENREGISTREMENT] Emprunt de {} créé pour {}, à rembourser (capital): {}, échéance: {}, créanciers: {}",
-                montantPret, sortie.getMembre().getCouriel(), montantARembourser, dateEcheance, listeCreatiers);
+        log.info("[EMPRUNT - ENREGISTREMENT] Emprunt de {} créé pour {}, retenue: {}, net décaissé: {}, échéance: {}",
+                montantPret, emprunteur.getCouriel(), interets, montantADeduire, dateEcheance);
 
         // Journal (lot L16) : écriture parente du décaissement, puis écriture
         // fille pour l'intérêt retenu, conformément à la règle métier 4.3.2.
         var ecriturePret = journal.enregistrer(
                 TypeOperation.PRET,
                 montantPret,
-                sortie.getMembre(),
+                emprunteur,
                 sortie.getExercice(),
+                session.id(),
                 "sortie",
                 sortie.getId(),
+                null,
                 "Emprunt décaissé");
 
         if (interets.compareTo(BigDecimal.ZERO) > 0) {
@@ -458,31 +496,21 @@ public class SortieService {
                     interets,
                     null,
                     sortie.getExercice(),
-                    null,
+                    session.id(),
                     "pret-interet",
                     newPret.getId(),
                     ecriturePret != null ? ecriturePret.getId() : null,
                     "Intérêt retenu sur l'emprunt " + newPret.getId());
         }
 
-        Membre emprunteur = sortie.getMembre();
         BigDecimal detteActuelle = emprunteur.getDette() != null ? emprunteur.getDette() : BigDecimal.ZERO;
         emprunteur.setDette(detteActuelle.add(montantPret));
         membreRepository.save(emprunteur);
         log.info("[EMPRUNT - DETTE] Dette du membre {} mise à jour : {}",
                 emprunteur.getCouriel(), emprunteur.getDette());
 
-        if (totalEpargneAutres.compareTo(BigDecimal.ZERO) > 0) {
-            for (Membre m : beneficiaires) {
-                BigDecimal part = listeCreatiers.get(m.getId());
-                BigDecimal partInteret = part.multiply(interets).setScale(2, RoundingMode.HALF_UP);
-                BigDecimal currentInteret = m.getInteret() != null ? m.getInteret() : BigDecimal.ZERO;
-                m.setInteret(currentInteret.add(partInteret));
-                membreRepository.save(m);
-                log.info("[EMPRUNT - RÉPARTITION INTÉRÊT] {} ajouté aux intérêts du membre {} (part: {})",
-                        partInteret, m.getCouriel(), part);
-            }
-        }
+        log.info("[EMPRUNT - INTÉRÊT EN ATTENTE] {} retenu pour redistribution à la clôture de session {}.",
+                interets, session.id());
     }
 
     @Transactional

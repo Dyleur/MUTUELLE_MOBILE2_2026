@@ -200,7 +200,7 @@ export default function LoansScreen() {
         const totalRemboursePret = loanRepayments
           .filter((r) => String(r?.notes ?? "") === "valide_tr")
           .reduce((sum, r) => sum + Math.max(0, Number(r?.montant ?? 0)), 0);
-        const restantDuPret = Math.max(0, Math.min(totalDu, totalDu - totalRemboursePret));
+        const restantDuPret = Math.max(0, Number(loan.remainingAmount ?? (totalDu - totalRemboursePret)));
         const tauxInteret = loan.taux_interet || currentConfig?.loanInterestRatePercent || currentConfig?.taux_interet || 0;
         const pourcentageRembourse = totalDu > 0
           ? Math.max(0, Math.min(100, (totalRemboursePret / totalDu) * 100))

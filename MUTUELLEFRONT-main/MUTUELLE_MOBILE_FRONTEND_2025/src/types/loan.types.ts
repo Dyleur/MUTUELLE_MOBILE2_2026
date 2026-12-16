@@ -28,6 +28,16 @@ export interface Loan {
   session_nom?: string;
   notes?: string;
   remboursements_details?: Repayment[];
+  montant_interet_retenu?: number;
+  montant_verse?: number;
+  penalites?: Array<{
+    id: string;
+    montant: number;
+    dateApplication: string;
+    dateEligibilite: string;
+    sessionId?: string;
+    motif: string;
+  }>;
   taux_interet?: number;
 }
 

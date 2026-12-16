@@ -7,8 +7,8 @@
  *   - PRESIDENT, TRESORIER : lecture seule ;
  *   - COMMISSAIRE_AUX_COMPTES : rôle d'audit, lecture seule.
  *
- * Ces règles restent côté interface : le backend réel n'applique aucun
- * contrôle d'accès serveur (SecurityConfig en permitAll, aucun JWT/RBAC).
+ * Le backend valide les jetons bearer et applique les rôles aux opérations
+ * L7/L8 sensibles ; ces règles reflètent ces permissions dans l'interface.
  */
 import type { User } from "../types/user.types";
 
@@ -40,9 +40,9 @@ export const getAdminRole = (
   );
 };
 
-/** Seul le secrétariat général (et l'ancien super admin) peut écrire. */
+/** PB-02: seule la Secrétaire Générale peut écrire. */
 export const canAdminWrite = (role?: string | null): boolean =>
-  role === ROLE.SECRETAIRE_GENERAL || role === ROLE.SUPER_ADMIN;
+  role === ROLE.SECRETAIRE_GENERAL;
 
 export const isAdminReadOnly = (role?: string | null): boolean =>
   !canAdminWrite(role);
@@ -67,13 +67,13 @@ export const getRoleLabel = (role?: string | null): string => {
 };
 
 export const isPresident = (role?: string | null): boolean =>
-  role === ROLE.PRESIDENT || role === ROLE.SUPER_ADMIN;
+  role === ROLE.PRESIDENT;
 
 export const isTresorier = (role?: string | null): boolean =>
   role === ROLE.TRESORIER;
 
 export const isSecretaireGeneral = (role?: string | null): boolean =>
-  role === ROLE.SECRETAIRE_GENERAL || role === ROLE.SUPER_ADMIN;
+  role === ROLE.SECRETAIRE_GENERAL;
 
 export const isCommissaire = (role?: string | null): boolean =>
   role === ROLE.COMMISSAIRE_AUX_COMPTES;

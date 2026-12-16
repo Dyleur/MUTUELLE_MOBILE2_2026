@@ -1,6 +1,8 @@
 package com.mutuelle.api.controller;
 
 import com.mutuelle.api.dto.LoginResponse;
+import com.mutuelle.api.dto.PenalitePretResponse;
+import com.mutuelle.api.dto.PretSoldeResponse;
 import com.mutuelle.api.entity.Pret;
 import com.mutuelle.api.entity.Remboursement;
 import com.mutuelle.api.service.RemboursementService;
@@ -9,6 +11,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 @RestController
 @RequestMapping("/api/prets")
@@ -20,12 +24,26 @@ public class PretController {
 
     @GetMapping
     public ResponseEntity<List<Pret>> obtenirTousPrets() {
+        if (!isAdminReader()) return ResponseEntity.status(403).build();
         return ResponseEntity.ok(remboursementService.obtenirTousPrets());
     }
 
     @GetMapping("/{id}/remboursements")
     public ResponseEntity<List<Remboursement>> obtenirRemboursementsDuPret(@PathVariable String id) {
+        if (!isAdminReader() && !isOwnLoan(id)) return ResponseEntity.status(403).build();
         return ResponseEntity.ok(remboursementService.obtenirRemboursementsDuPret(id));
+    }
+
+    @GetMapping("/{id}/solde")
+    public ResponseEntity<PretSoldeResponse> obtenirSoldePret(@PathVariable String id) {
+        if (!isAdminReader() && !isOwnLoan(id)) return ResponseEntity.status(403).build();
+        return ResponseEntity.ok(remboursementService.obtenirSoldePret(id));
+    }
+
+    @GetMapping("/{id}/penalite")
+    public ResponseEntity<PenalitePretResponse> obtenirPenalite(@PathVariable String id) {
+        if (!isAdminReader() && !isOwnLoan(id)) return ResponseEntity.status(403).build();
+        return ResponseEntity.ofNullable(remboursementService.obtenirPenaliteDuPret(id));
     }
 
     @PostMapping("/verifier-echeances")
@@ -44,16 +62,26 @@ public class PretController {
     @PostMapping("/{id}/appliquer-penalite")
     public ResponseEntity<?> appliquerPenalite(@PathVariable String id) {
         try {
-            remboursementService.appliquerPenalite(id);
-            return ResponseEntity.ok(LoginResponse.builder()
-                    .success(true)
-                    .message("Pénalité appliquée avec succès.")
-                    .build());
+            return ResponseEntity.ok(remboursementService.appliquerPenalite(id));
         } catch (IllegalArgumentException | IllegalStateException e) {
             return ResponseEntity.badRequest().body(LoginResponse.builder()
                     .success(false)
                     .message(e.getMessage())
                     .build());
         }
+    }
+
+    private boolean isAdminReader() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null && authentication.getAuthorities().stream().anyMatch(a ->
+                List.of("ROLE_SECRETAIRE_GENERAL", "ROLE_PRESIDENT", "ROLE_TRESORIER", "ROLE_COMMISSAIRE_AUX_COMPTES")
+                        .contains(a.getAuthority()));
+    }
+
+    private boolean isOwnLoan(String pretId) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_MEMBRE".equals(a.getAuthority()))
+                && remboursementService.membrePossedePret(pretId, authentication.getName());
     }
 }

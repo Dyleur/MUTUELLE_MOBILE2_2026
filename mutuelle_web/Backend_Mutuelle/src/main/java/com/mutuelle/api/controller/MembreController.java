@@ -55,7 +55,10 @@ public class MembreController {
             Membre created = membreService.enregistrerMembre(request);
             return ResponseEntity.status(HttpStatus.CREATED).body(created);
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(new com.mutuelle.api.dto.LoginResponse(false, e.getMessage(), null));
+            return ResponseEntity.badRequest().body(LoginResponse.builder()
+                    .success(false)
+                    .message(e.getMessage())
+                    .build());
         }
     }
 

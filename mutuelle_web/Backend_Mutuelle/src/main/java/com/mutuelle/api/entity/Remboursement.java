@@ -42,4 +42,7 @@ public class Remboursement {
     @Column(name = "statut", nullable = false, length = 50)
     @Builder.Default
     private String statut = "en_attente_tr"; // "en_attente_tr", "valide_tr", "refuse_tr"
+
+    @Column(name = "motif_refus", length = 255)
+    private String motifRefus;
 }

@@ -66,9 +66,31 @@ public class JournalOperationService {
                                  String referenceId,
                                  String parenteId,
                                  String libelle) {
+        return enregistrer(type, type != null ? type.getSensParDefaut() : null, montant, membre,
+                exercice, sessionId, referenceType, referenceId, parenteId, libelle);
+    }
+
+    /**
+     * Variant for a type whose actual movement reverses its usual direction,
+     * such as distributing previously retained interest.
+     */
+    @Transactional(propagation = Propagation.REQUIRED)
+    public Operation enregistrer(TypeOperation type,
+                                 SensOperation sens,
+                                 BigDecimal montant,
+                                 Membre membre,
+                                 Exercice exercice,
+                                 String sessionId,
+                                 String referenceType,
+                                 String referenceId,
+                                 String parenteId,
+                                 String libelle) {
 
         if (type == null) {
             throw new IllegalArgumentException("Le type d'opération est obligatoire pour écrire au journal.");
+        }
+        if (sens == null) {
+            throw new IllegalArgumentException("Le sens de l'opération est obligatoire pour écrire au journal.");
         }
         if (exercice == null) {
             throw new IllegalArgumentException("Aucun exercice de rattachement : écriture refusée.");
@@ -91,7 +113,7 @@ public class JournalOperationService {
         Operation operation = Operation.builder()
                 .id(UUID.randomUUID().toString())
                 .typeOperation(type)
-                .sens(type.getSensParDefaut())
+                .sens(sens)
                 .caisse(type.getCaisseParDefaut())
                 .montant(montant)
                 .membre(membre)
